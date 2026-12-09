@@ -1,0 +1,114 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, errorMessage, logout, tokens } from './api.js'
+import AdminLayout from './AdminLayout.jsx'
+import ProductsPage from './ProductsPage.jsx'
+import RolesPage from './RolesPage.jsx'
+import UsersPage from './UsersPage.jsx'
+
+// Add an entry here for each new admin page.
+const PAGES = [
+  { id: 'products', label: 'Products', icon: '📦', Page: ProductsPage },
+  { id: 'users', label: 'Users', icon: '👥', Page: UsersPage },
+  { id: 'roles', label: 'Roles', icon: '🔑', Page: RolesPage },
+]
+
+function App() {
+  const [admin, setAdmin] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [current, setCurrent] = useState(PAGES[0].id)
+
+  // Restore the session after a page reload.
+  useEffect(() => {
+    if (!tokens.refresh) return
+    api
+      .get('/auth/me')
+      .then((res) => {
+        if (res.data.role.name === 'admin') setAdmin(res.data)
+        else logout()
+      })
+      // api.js already clears tokens that can no longer be refreshed.
+      .catch((err) => setError(errorMessage(err)))
+  }, [])
+
+  async function signIn(event) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    setBusy(true)
+    setError('')
+    try {
+      const { data } = await api.post('/auth/login', {
+        email: form.get('email'),
+        password: form.get('password'),
+      })
+      if (data.user.role.name !== 'admin') {
+        await api.post('/auth/logout', { refreshToken: data.refreshToken })
+        setError('This account is not an admin')
+        return
+      }
+      tokens.save(data)
+      setAdmin(data.user)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const signOut = useCallback(() => {
+    logout()
+    setAdmin(null)
+  }, [])
+
+  if (admin) {
+    const { Page } = PAGES.find((page) => page.id === current)
+    return (
+      <AdminLayout
+        admin={admin}
+        items={PAGES}
+        current={current}
+        onSelect={setCurrent}
+        onSignOut={signOut}
+      >
+        <Page admin={admin} onSignOut={signOut} />
+      </AdminLayout>
+    )
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center px-4">
+      <div className="card w-full max-w-sm p-8 shadow-lg">
+        <div className="mb-6 text-center">
+          <div
+            className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-green-100 text-3xl"
+            aria-hidden="true"
+          >
+            🛒
+          </div>
+          <h1 className="text-2xl font-semibold">Grocery Admin</h1>
+          <p className="text-sm text-gray-500">Sign in to manage the store</p>
+        </div>
+        <form className="flex flex-col gap-4" onSubmit={signIn}>
+          <label className="field">
+            Email
+            <input className="input" name="email" type="email" autoComplete="username" required />
+          </label>
+          <label className="field">
+            Password
+            <input className="input" name="password" type="password" autoComplete="current-password" required />
+          </label>
+          {error && (
+            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+          <button className="btn btn-primary mt-1" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+      </div>
+    </main>
+  )
+}
+
+export default App

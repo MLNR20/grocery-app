@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Poppins', system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-white text-gray-800;
+}
+
+/* Shared by the sign-in and products pages. */
+@layer components {
+  .card {
+    @apply rounded-xl border border-gray-200 bg-white shadow-sm;
+  }
+
+  .field {
+    @apply flex flex-col gap-1 text-sm;
+  }
+
+  .input {
+    @apply rounded-md border border-gray-300 px-3 py-2 text-base focus:border-green-600 focus:outline-2 focus:outline-green-600/30;
+  }
+
+  .btn {
+    @apply cursor-pointer rounded-md px-3 py-2 font-medium disabled:cursor-default disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-green-700 text-white hover:bg-green-800;
+  }
+
+  .btn-secondary {
+    @apply border border-gray-300 hover:bg-gray-50;
+  }
+}
