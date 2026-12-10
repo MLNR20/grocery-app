@@ -3,6 +3,7 @@ import { api, errorMessage, logout, tokens } from './api.js'
 import AdminLayout from './AdminLayout.jsx'
 import ProductsPage from './ProductsPage.jsx'
 import RolesPage from './RolesPage.jsx'
+import SignUpForm from './SignUpForm.jsx'
 import UsersPage from './UsersPage.jsx'
 
 // Add an entry here for each new admin page.
@@ -17,6 +18,13 @@ function App() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [current, setCurrent] = useState(PAGES[0].id)
+  // Signed-out screen: 'signIn', 'signUp' or 'signedUp' (sign-in with a notice).
+  const [view, setView] = useState('signIn')
+
+  function showView(next) {
+    setError('')
+    setView(next)
+  }
 
   // Restore the session after a page reload.
   useEffect(() => {
@@ -76,7 +84,7 @@ function App() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
+    <main className="flex min-h-screen items-center justify-center px-4 py-8">
       <div className="card w-full max-w-sm p-8 shadow-lg">
         <div className="mb-6 text-center">
           <div
@@ -86,26 +94,48 @@ function App() {
             🛒
           </div>
           <h1 className="text-2xl font-semibold">Grocery Admin</h1>
-          <p className="text-sm text-gray-500">Sign in to manage the store</p>
+          <p className="text-sm text-gray-500">
+            {view === 'signUp' ? 'Create your account' : 'Sign in to manage the store'}
+          </p>
         </div>
-        <form className="flex flex-col gap-4" onSubmit={signIn}>
-          <label className="field">
-            Email
-            <input className="input" name="email" type="email" autoComplete="username" required />
-          </label>
-          <label className="field">
-            Password
-            <input className="input" name="password" type="password" autoComplete="current-password" required />
-          </label>
-          {error && (
-            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </p>
-          )}
-          <button className="btn btn-primary mt-1" disabled={busy}>
-            {busy ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
+        {view === 'signUp' ? (
+          <SignUpForm
+            onDone={() => showView('signedUp')}
+            onCancel={() => showView('signIn')}
+          />
+        ) : (
+          <form className="flex flex-col gap-4" onSubmit={signIn}>
+            {view === 'signedUp' && (
+              <p role="status" className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
+                Account created. Ask an admin to give you the admin role, then sign in.
+              </p>
+            )}
+            <label className="field">
+              Email
+              <input className="input" name="email" type="email" autoComplete="username" required />
+            </label>
+            <label className="field">
+              Password
+              <input className="input" name="password" type="password" autoComplete="current-password" required />
+            </label>
+            {error && (
+              <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+                {error}
+              </p>
+            )}
+            <button className="btn btn-primary mt-1" disabled={busy}>
+              {busy ? 'Signing in…' : 'Sign in'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => showView('signUp')}
+              disabled={busy}
+            >
+              Create an account
+            </button>
+          </form>
+        )}
       </div>
     </main>
   )
