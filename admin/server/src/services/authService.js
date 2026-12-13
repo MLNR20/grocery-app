@@ -111,7 +111,7 @@ export const authService = {
       throw notFound;
     }
 
-    const user = await userRepository.update(userId, { isActive: false });
+    const user = await userRepository.delete(userId);
     if (!user) throw notFound;
     await refreshTokenRepository.revokeAllForUser(userId);
     return userRepository.withRole(user);

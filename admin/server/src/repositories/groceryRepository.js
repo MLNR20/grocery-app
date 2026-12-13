@@ -1,11 +1,4 @@
-import { BaseRepository } from './baseRepository.js';
+import { GroceryItem } from '../entities/groceryItem.js';
+import { EntityRepository } from './entityRepository.js';
 
-export const groceryRepository = new BaseRepository({
-  table: 'groceries',
-  fields: {
-    userId: 'user_id',
-    name: 'name',
-    quantity: 'quantity',
-    isBought: 'is_bought',
-  },
-});
+export const groceryRepository = new EntityRepository(GroceryItem);

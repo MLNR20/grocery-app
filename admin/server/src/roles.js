@@ -38,8 +38,8 @@ async function reply(res, status, write) {
   }
 }
 
-/** Applies changes to an existing role, if they are allowed. */
-async function change(req, res, fields) {
+/** Runs `write` on an existing role, if changing it to `fields` is allowed. */
+async function change(req, res, fields, write) {
   const role = req.role;
   if (isBuiltIn(role)) {
     return res
@@ -56,7 +56,7 @@ async function change(req, res, fields) {
       return res.status(409).json({ error: 'Users still have this role' });
     }
   }
-  await reply(res, 200, () => roleRepository.update(role.id, fields));
+  await reply(res, 200, write);
 }
 
 // Loads req.role for every route that names one.
@@ -83,10 +83,14 @@ roleRouter.post('/', async (req, res) => {
 roleRouter.put('/:id', async (req, res) => {
   const { fields, error } = parseRole(req.body);
   if (error) return res.status(400).json({ error });
-  await change(req, res, fields);
+  await change(req, res, fields, () =>
+    roleRepository.update(req.role.id, fields),
+  );
 });
 
 // Soft delete: the row stays, with isActive = false.
 roleRouter.delete('/:id', async (req, res) => {
-  await change(req, res, { isActive: false });
+  await change(req, res, { isActive: false }, () =>
+    roleRepository.delete(req.role.id),
+  );
 });

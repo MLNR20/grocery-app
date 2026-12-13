@@ -70,6 +70,12 @@ ALTER TABLE groceries ADD COLUMN IF NOT EXISTS
   user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE;
 CREATE INDEX IF NOT EXISTS groceries_user_id ON groceries (user_id);
 
+-- Deleting an item only marks it inactive. Existing rows stay active.
+ALTER TABLE groceries
+  ADD COLUMN IF NOT EXISTS date_created TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS date_updated TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS is_active    BOOLEAN NOT NULL DEFAULT true;
+
 CREATE TABLE IF NOT EXISTS products (
   id           SERIAL PRIMARY KEY,
   name         TEXT NOT NULL UNIQUE,

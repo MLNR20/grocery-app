@@ -72,13 +72,14 @@ export class BaseRepository {
     return rows[0] ?? null;
   }
 
+  /**
+   * Soft delete: the row stays, with isActive = false. Returns it, or null when
+   * nothing matched. Reads still include it unless their scope says otherwise.
+   */
   async delete(id, scope = {}) {
-    const filters = Object.entries({ ...scope, id });
-    const { rowCount } = await this.db.query(
-      `DELETE FROM ${this.table} WHERE ${this.conditions(filters, 1)}`,
-      filters.map(([, value]) => value),
-    );
-    return rowCount > 0;
+    // Throws for a table without isActive, which update() would silently skip.
+    this.column('isActive');
+    return this.update(id, { isActive: false }, scope);
   }
 
   /** "a = $1 AND b = $2", numbering parameters from `first`. */

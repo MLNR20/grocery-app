@@ -85,9 +85,8 @@ addressRouter.put('/:id', async (req, res) => {
 
 // Soft delete: the row stays, with isActive = false.
 addressRouter.delete('/:id', async (req, res) => {
-  const removed = await addressRepository.update(
+  const removed = await addressRepository.delete(
     Number(req.params.id),
-    { isActive: false },
     ownedBy(req),
   );
   if (!removed) return res.status(404).json({ error: 'Not found' });

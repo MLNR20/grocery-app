@@ -5,7 +5,8 @@ import { groceryRepository } from './repositories/groceryRepository.js';
 // Every query is limited to the signed-in user (set by requireAuth).
 export const groceryRouter = Router();
 
-const ownedBy = (req) => ({ userId: req.user.id });
+// Deleted items stay in the table but are never shown or changed again.
+const ownedBy = (req) => ({ userId: req.user.id, isActive: true });
 
 function parseItem(body) {
   const name = typeof body?.name === 'string' ? body.name.trim() : '';
@@ -49,6 +50,7 @@ groceryRouter.put('/:id', async (req, res) => {
   res.json(updated);
 });
 
+// Soft delete: the row stays, with isActive = false.
 groceryRouter.delete('/:id', async (req, res) => {
   const id = Number(req.params.id);
   if (!(await groceryRepository.delete(id, ownedBy(req)))) {

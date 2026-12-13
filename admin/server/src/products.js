@@ -71,7 +71,5 @@ productRouter.put('/:id', adminOnly, async (req, res) => {
 // Soft delete: the row stays, with isActive = false.
 productRouter.delete('/:id', adminOnly, async (req, res) => {
   const id = Number(req.params.id);
-  await reply(res, 200, () =>
-    productRepository.update(id, { isActive: false }),
-  );
+  await reply(res, 200, () => productRepository.delete(id));
 });
