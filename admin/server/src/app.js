@@ -5,6 +5,8 @@ import { addressRouter } from './addresses.js';
 import { authRouter, requireAuth, requireRole } from './auth.js';
 import { ROLES } from './entities/role.js';
 import { groceryRouter } from './groceries.js';
+import { requirePermission } from './middleware/requirePermission.js';
+import { permissionRouter } from './permissions.js';
 import { productRouter } from './products.js';
 import { roleRouter } from './roles.js';
 import { userRouter } from './users.js';
@@ -22,8 +24,14 @@ app.use('/api/auth', authRouter);
 app.use('/api/products', productRouter);
 app.use('/api/groceries', requireAuth, groceryRouter);
 app.use('/api/addresses', requireAuth, addressRouter);
-app.use('/api/roles', requireAuth, requireRole(ROLES.admin), roleRouter);
-app.use('/api/users', requireAuth, requireRole(ROLES.admin), userRouter);
+app.use('/api/roles', requireAuth, requirePermission('roles'), roleRouter);
+app.use('/api/users', requireAuth, requirePermission('users'), userRouter);
+app.use(
+  '/api/permissions',
+  requireAuth,
+  requireRole(ROLES.admin),
+  permissionRouter,
+);
 
 // Express 5 sends errors from async routes here.
 app.use((err, _req, res, _next) => {

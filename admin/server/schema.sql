@@ -46,6 +46,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS roles_name_lower ON roles (lower(name));
 INSERT INTO roles (name) VALUES ('admin'), ('customer')
 ON CONFLICT (name) DO NOTHING;
 
+-- What a role may do with each resource. The admin role needs no rows.
+CREATE TABLE IF NOT EXISTS permissions (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  role_id      UUID NOT NULL REFERENCES roles (id) ON DELETE CASCADE,
+  resource     TEXT NOT NULL,
+  can_read     BOOLEAN NOT NULL DEFAULT false,
+  can_write    BOOLEAN NOT NULL DEFAULT false,
+  can_update   BOOLEAN NOT NULL DEFAULT false,
+  can_delete   BOOLEAN NOT NULL DEFAULT false,
+  date_created TIMESTAMPTZ NOT NULL DEFAULT now(),
+  date_updated TIMESTAMPTZ NOT NULL DEFAULT now(),
+  is_active    BOOLEAN NOT NULL DEFAULT true,
+  UNIQUE (role_id, resource)
+);
+
 CREATE TABLE IF NOT EXISTS groceries (
   id        SERIAL PRIMARY KEY,
   user_id   INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,

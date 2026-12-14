@@ -1,6 +1,8 @@
 import { Router } from 'express';
 
 import { ROLES } from './entities/role.js';
+import { requirePermission } from './middleware/requirePermission.js';
+import { userRepository } from './repositories/userRepository.js';
 import { authService } from './services/authService.js';
 
 export const authRouter = Router();
@@ -41,16 +43,28 @@ authRouter.post('/logout', async (req, res) => {
 
 authRouter.get('/me', requireAuth, (req, res) => res.json(req.user));
 
-// Admin only. Deactivates rather than deletes.
+// Needs delete on users. Deactivates rather than deletes.
 authRouter.delete(
   '/users/:id',
   requireAuth,
-  requireRole(ROLES.admin),
+  requirePermission('users'),
   async (req, res) => {
     const userId = Number(req.params.id);
     // Stops an admin from locking themselves out.
     if (userId === req.user.id) {
       return res.status(400).json({ error: 'You cannot deactivate yourself' });
+    }
+    // Only an admin may deactivate an admin. deactivate() rejects bad ids.
+    const validId = /^[1-9]\d{0,8}$/.test(req.params.id);
+    if (validId && req.user.role.name !== ROLES.admin) {
+      const target = await userRepository.withRole(
+        await userRepository.findById(userId),
+      );
+      if (target?.role.name === ROLES.admin) {
+        return res
+          .status(403)
+          .json({ error: 'Only an admin can deactivate an admin' });
+      }
     }
     res.json(await authService.deactivate(userId));
   },

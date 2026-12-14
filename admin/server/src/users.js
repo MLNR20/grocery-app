@@ -1,10 +1,11 @@
 import { Router } from 'express';
 
+import { ROLES } from './entities/role.js';
 import { roleRepository } from './repositories/roleRepository.js';
 import { userRepository } from './repositories/userRepository.js';
 import { GUID } from './roles.js';
 
-// Mounted for admins only.
+// Mounted behind the users permission.
 export const userRouter = Router();
 
 userRouter.get('/', async (_req, res) => {
@@ -34,6 +35,16 @@ userRouter.put('/:id/role', async (req, res) => {
   // A user with an inactive role could not sign in.
   if (!role?.isActive) {
     return res.status(400).json({ error: 'Choose an active role' });
+  }
+
+  // Otherwise the users permission would be a way to make or unmake admins.
+  if (req.user.role.name !== ROLES.admin) {
+    const current = await roleRepository.findById(user.roleId);
+    if ([current.name, role.name].includes(ROLES.admin)) {
+      return res
+        .status(403)
+        .json({ error: 'Only an admin can change who is an admin' });
+    }
   }
 
   // Takes effect on their next request: roles are read each time.

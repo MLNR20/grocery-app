@@ -4,7 +4,7 @@ import { ROLES } from './entities/role.js';
 import { roleRepository } from './repositories/roleRepository.js';
 import { userRepository } from './repositories/userRepository.js';
 
-// Mounted for admins only.
+// Mounted behind the roles permission.
 export const roleRouter = Router();
 
 export const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

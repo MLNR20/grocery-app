@@ -1,12 +1,13 @@
 import { Router } from 'express';
 
-import { requireAuth, requireRole } from './auth.js';
-import { ROLES } from './entities/role.js';
+import { requireAuth } from './auth.js';
+import { requirePermission } from './middleware/requirePermission.js';
 import { productRepository } from './repositories/productRepository.js';
 
 export const productRouter = Router();
 
-const adminOnly = [requireAuth, requireRole(ROLES.admin)];
+// Admins, and roles granted the matching permission on products.
+const staffOnly = [requireAuth, requirePermission('products')];
 
 function parseProduct(body) {
   const fields = {};
@@ -51,17 +52,17 @@ productRouter.get('/', async (_req, res) => {
   res.json(await productRepository.findAll({ isActive: true }));
 });
 
-productRouter.get('/all', adminOnly, async (_req, res) => {
+productRouter.get('/all', staffOnly, async (_req, res) => {
   res.json(await productRepository.findAll());
 });
 
-productRouter.post('/', adminOnly, async (req, res) => {
+productRouter.post('/', staffOnly, async (req, res) => {
   const { fields, error } = parseProduct(req.body);
   if (error) return res.status(400).json({ error });
   await reply(res, 201, () => productRepository.create(fields));
 });
 
-productRouter.put('/:id', adminOnly, async (req, res) => {
+productRouter.put('/:id', staffOnly, async (req, res) => {
   const { fields, error } = parseProduct(req.body);
   if (error) return res.status(400).json({ error });
   const id = Number(req.params.id);
@@ -69,7 +70,7 @@ productRouter.put('/:id', adminOnly, async (req, res) => {
 });
 
 // Soft delete: the row stays, with isActive = false.
-productRouter.delete('/:id', adminOnly, async (req, res) => {
+productRouter.delete('/:id', staffOnly, async (req, res) => {
   const id = Number(req.params.id);
   await reply(res, 200, () => productRepository.delete(id));
 });

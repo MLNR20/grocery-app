@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage, logout, tokens } from './api.js'
 import AdminLayout from './AdminLayout.jsx'
+import PermissionsPage from './PermissionsPage.jsx'
 import ProductsPage from './ProductsPage.jsx'
 import RolesPage from './RolesPage.jsx'
 import SignUpForm from './SignUpForm.jsx'
@@ -11,6 +12,7 @@ const PAGES = [
   { id: 'products', label: 'Products', icon: '📦', Page: ProductsPage },
   { id: 'users', label: 'Users', icon: '👥', Page: UsersPage },
   { id: 'roles', label: 'Roles', icon: '🔑', Page: RolesPage },
+  { id: 'permissions', label: 'Permissions', icon: '🛡️', Page: PermissionsPage },
 ]
 
 function App() {
