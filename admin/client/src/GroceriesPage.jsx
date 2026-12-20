@@ -1,13 +1,26 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
+import FormBuilder from './FormBuilder.jsx'
 
 const PATH = '/admin/groceries'
-const EMPTY = { userId: '', name: '', quantity: 1, isBought: false }
+const ITEM_FIELDS = [
+  { name: 'name', label: 'Name', required: true },
+  {
+    name: 'quantity',
+    label: 'Quantity',
+    type: 'number',
+    required: true,
+    min: 1,
+    max: 1000000,
+    defaultValue: 1,
+    className: 'w-28',
+  },
+  { name: 'isBought', label: 'Bought', type: 'checkbox' },
+]
 
 function GroceriesPage({ onSignOut }) {
   const [items, setItems] = useState(null)
   const [owners, setOwners] = useState([])
-  const [form, setForm] = useState(EMPTY)
   const [editing, setEditing] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -57,31 +70,49 @@ function GroceriesPage({ onSignOut }) {
     return owner ? `${owner.firstName} ${owner.lastName}` : `User ${id}`
   }
 
+  // An item keeps its owner, so only a new one asks for it.
+  const fields = editing
+    ? ITEM_FIELDS
+    : [
+        {
+          name: 'userId',
+          label: 'Owner',
+          type: 'select',
+          required: true,
+          options: [
+            { value: '', label: 'Choose a user' },
+            ...owners.map((o) => ({
+              value: o.id,
+              label: `${o.firstName} ${o.lastName} (${o.email})`,
+            })),
+          ],
+        },
+        ...ITEM_FIELDS,
+      ]
+
   function startEdit(item) {
     setEditing(item)
-    setForm(item)
     setError('')
   }
 
   function stopEdit() {
     setEditing(null)
-    setForm(EMPTY)
     setError('')
   }
 
-  async function submit(event) {
-    event.preventDefault()
-    const fields = {
-      name: form.name,
-      quantity: Number(form.quantity),
-      isBought: form.isBought,
+  // A refused save throws, and the form shows why.
+  async function submit(values) {
+    setBusy(true)
+    setError('')
+    try {
+      await (editing
+        ? api.put(`${PATH}/${editing.id}`, values)
+        : api.post(PATH, { ...values, userId: Number(values.userId) }))
+      stopEdit()
+      await load().catch(fail)
+    } finally {
+      setBusy(false)
     }
-    const saved = await save(() =>
-      editing
-        ? api.put(`${PATH}/${editing.id}`, fields)
-        : api.post(PATH, { ...fields, userId: Number(form.userId) }),
-    )
-    if (saved) stopEdit()
   }
 
   function setActive(item, isActive) {
@@ -109,68 +140,16 @@ function GroceriesPage({ onSignOut }) {
             ? `Edit ${editing.name} for ${ownerName(editing.userId)}`
             : 'Add an item'}
         </h2>
-        <form className="flex flex-wrap items-end gap-3" onSubmit={submit}>
-          {!editing && (
-            <label className="field flex-1 basis-40">
-              Owner
-              <select
-                className="input"
-                value={form.userId}
-                onChange={(e) => setForm({ ...form, userId: e.target.value })}
-                required
-              >
-                <option value="">Choose a user</option>
-                {owners.map((owner) => (
-                  <option key={owner.id} value={owner.id}>
-                    {owner.firstName} {owner.lastName} ({owner.email})
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className="field flex-1 basis-40">
-            Name
-            <input
-              className="input"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              required
-            />
-          </label>
-          <label className="field w-28">
-            Quantity
-            <input
-              className="input"
-              type="number"
-              min={1}
-              max={1000000}
-              value={form.quantity}
-              onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-              required
-            />
-          </label>
-          <label className="flex items-center gap-2 py-2 text-sm">
-            <input
-              type="checkbox"
-              className="size-4 accent-green-600"
-              checked={form.isBought}
-              onChange={(e) => setForm({ ...form, isBought: e.target.checked })}
-            />
-            Bought
-          </label>
-          <button className="btn btn-primary" disabled={busy}>
-            {editing ? 'Save changes' : 'Add item'}
-          </button>
-          {editing && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={stopEdit}
-            >
-              Cancel
-            </button>
-          )}
-        </form>
+        <FormBuilder
+          key={editing?.id ?? 'new'}
+          fields={fields}
+          initialValues={editing}
+          onSubmit={submit}
+          submitLabel={editing ? 'Save changes' : 'Add item'}
+          onCancel={editing ? stopEdit : undefined}
+          onSignOut={onSignOut}
+          disabled={busy}
+        />
       </section>
 
       {error && (

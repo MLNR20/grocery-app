@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
+import FormBuilder from './FormBuilder.jsx'
 
-const EMPTY = { name: '', category: '', unit: '' }
 const FIELDS = [
   ['name', 'Name'],
   ['category', 'Category'],
   ['unit', 'Unit'],
-]
+].map(([name, label]) => ({ name, label, required: true, maxLength: 100 }))
 
 function ProductsPage({ onSignOut }) {
   const [products, setProducts] = useState(null)
-  const [form, setForm] = useState(EMPTY)
   const [editing, setEditing] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -51,28 +50,27 @@ function ProductsPage({ onSignOut }) {
 
   function startEdit(product) {
     setEditing(product)
-    setForm({
-      name: product.name,
-      category: product.category,
-      unit: product.unit,
-    })
     setError('')
   }
 
   function stopEdit() {
     setEditing(null)
-    setForm(EMPTY)
     setError('')
   }
 
-  async function submit(event) {
-    event.preventDefault()
-    const saved = await save(() =>
-      editing
-        ? api.put(`/products/${editing.id}`, form)
-        : api.post('/products', form),
-    )
-    if (saved) stopEdit()
+  // A refused save throws, and the form shows why.
+  async function submit(values) {
+    setBusy(true)
+    setError('')
+    try {
+      await (editing
+        ? api.put(`/products/${editing.id}`, values)
+        : api.post('/products', values))
+      stopEdit()
+      await load().catch(fail)
+    } finally {
+      setBusy(false)
+    }
   }
 
   function setActive(product, isActive) {
@@ -98,32 +96,16 @@ function ProductsPage({ onSignOut }) {
         <h2 className="mb-3 font-semibold">
           {editing ? `Edit ${editing.name}` : 'Add a product'}
         </h2>
-        <form className="flex flex-wrap items-end gap-3" onSubmit={submit}>
-          {FIELDS.map(([key, label]) => (
-            <label key={key} className="field flex-1 basis-40">
-              {label}
-              <input
-                className="input"
-                value={form[key]}
-                onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                maxLength={100}
-                required
-              />
-            </label>
-          ))}
-          <button className="btn btn-primary" disabled={busy}>
-            {editing ? 'Save changes' : 'Add product'}
-          </button>
-          {editing && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={stopEdit}
-            >
-              Cancel
-            </button>
-          )}
-        </form>
+        <FormBuilder
+          key={editing?.id ?? 'new'}
+          fields={FIELDS}
+          initialValues={editing}
+          onSubmit={submit}
+          submitLabel={editing ? 'Save changes' : 'Add product'}
+          onCancel={editing ? stopEdit : undefined}
+          onSignOut={onSignOut}
+          disabled={busy}
+        />
       </section>
 
       {error && (

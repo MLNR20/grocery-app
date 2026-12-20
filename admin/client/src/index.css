@@ -26,6 +26,10 @@ body {
     @apply rounded-md border border-gray-300 px-3 py-2 text-base focus:border-green-600 focus:outline-2 focus:outline-green-600/30;
   }
 
+  .input[aria-invalid='true'] {
+    @apply border-red-600;
+  }
+
   .btn {
     @apply cursor-pointer rounded-md px-3 py-2 font-medium disabled:cursor-default disabled:opacity-50;
   }

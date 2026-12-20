@@ -20,7 +20,7 @@ export async function hasActiveDuplicate({ userId, name, id }) {
  * item: what is being saved. Leave out `id` for a new item.
  */
 export async function writeUniqueGrocery(res, status, item, write) {
-  const refuse = () => res.status(409).json({ error: DUPLICATE });
+  const refuse = () => res.status(409).json({ error: DUPLICATE, field: 'name' });
   // An inactive item cannot clash with anything.
   if (item.isActive !== false && (await hasActiveDuplicate(item))) {
     return refuse();

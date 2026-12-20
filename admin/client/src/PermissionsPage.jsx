@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
+import FormBuilder from './FormBuilder.jsx'
 
 // Mirrors the server: what can be granted, and which roles cannot be.
 const RESOURCES = ['groceries', 'products', 'roles', 'users']
@@ -11,19 +12,15 @@ const FLAGS = [
 ]
 const BUILT_IN = ['admin', 'customer']
 
-const EMPTY = {
-  roleId: '',
-  resource: RESOURCES[0],
-  canRead: false,
-  canWrite: false,
-  canUpdate: false,
-  canDelete: false,
-}
+const FLAG_FIELDS = FLAGS.map(([name, label]) => ({
+  name,
+  label,
+  type: 'checkbox',
+}))
 
 function PermissionsPage({ onSignOut }) {
   const [permissions, setPermissions] = useState(null)
   const [roles, setRoles] = useState([])
-  const [form, setForm] = useState(EMPTY)
   const [editing, setEditing] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -71,31 +68,53 @@ function PermissionsPage({ onSignOut }) {
   const roleName = (id) => roles.find((r) => r.id === id)?.name ?? id
   const choices = roles.filter((r) => r.isActive && !BUILT_IN.includes(r.name))
 
+  // The role and resource are fixed once a permission exists.
+  const fields = editing
+    ? FLAG_FIELDS
+    : [
+        {
+          name: 'roleId',
+          label: 'Role',
+          type: 'select',
+          required: true,
+          options: [
+            { value: '', label: 'Choose a role' },
+            ...choices.map((r) => ({ value: r.id, label: r.name })),
+          ],
+        },
+        {
+          name: 'resource',
+          label: 'Resource',
+          type: 'select',
+          defaultValue: RESOURCES[0],
+          options: RESOURCES.map((r) => ({ value: r, label: r })),
+        },
+        ...FLAG_FIELDS,
+      ]
+
   function startEdit(permission) {
     setEditing(permission)
-    setForm(permission)
     setError('')
   }
 
   function stopEdit() {
     setEditing(null)
-    setForm(EMPTY)
     setError('')
   }
 
-  async function submit(event) {
-    event.preventDefault()
-    const flags = Object.fromEntries(FLAGS.map(([key]) => [key, form[key]]))
-    const saved = await save(() =>
-      editing
-        ? api.put(`/permissions/${editing.id}`, flags)
-        : api.post('/permissions', {
-            roleId: form.roleId,
-            resource: form.resource,
-            ...flags,
-          }),
-    )
-    if (saved) stopEdit()
+  // A refused save throws, and the form shows why.
+  async function submit(values) {
+    setBusy(true)
+    setError('')
+    try {
+      await (editing
+        ? api.put(`/permissions/${editing.id}`, values)
+        : api.post('/permissions', values))
+      stopEdit()
+      await load().catch(fail)
+    } finally {
+      setBusy(false)
+    }
   }
 
   function setActive(permission, isActive) {
@@ -119,72 +138,16 @@ function PermissionsPage({ onSignOut }) {
             ? `Edit ${roleName(editing.roleId)} on ${editing.resource}`
             : 'Add a permission'}
         </h2>
-        <form className="flex flex-wrap items-end gap-3" onSubmit={submit}>
-          {!editing && (
-            <>
-              <label className="field flex-1 basis-40">
-                Role
-                <select
-                  className="input"
-                  value={form.roleId}
-                  onChange={(e) => setForm({ ...form, roleId: e.target.value })}
-                  required
-                >
-                  <option value="">Choose a role</option>
-                  {choices.map((role) => (
-                    <option key={role.id} value={role.id}>
-                      {role.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field flex-1 basis-40">
-                Resource
-                <select
-                  className="input"
-                  value={form.resource}
-                  onChange={(e) =>
-                    setForm({ ...form, resource: e.target.value })
-                  }
-                >
-                  {RESOURCES.map((resource) => (
-                    <option key={resource} value={resource}>
-                      {resource}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </>
-          )}
-          <fieldset className="flex flex-wrap items-center gap-4 py-2">
-            <legend className="sr-only">Allowed actions</legend>
-            {FLAGS.map(([key, label]) => (
-              <label key={key} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-green-600"
-                  checked={form[key]}
-                  onChange={(e) =>
-                    setForm({ ...form, [key]: e.target.checked })
-                  }
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
-          <button className="btn btn-primary" disabled={busy}>
-            {editing ? 'Save changes' : 'Add permission'}
-          </button>
-          {editing && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={stopEdit}
-            >
-              Cancel
-            </button>
-          )}
-        </form>
+        <FormBuilder
+          key={editing?.id ?? 'new'}
+          fields={fields}
+          initialValues={editing}
+          onSubmit={submit}
+          submitLabel={editing ? 'Save changes' : 'Add permission'}
+          onCancel={editing ? stopEdit : undefined}
+          onSignOut={onSignOut}
+          disabled={busy}
+        />
         {!editing && permissions !== null && choices.length === 0 && (
           <p className="mt-3 text-sm text-gray-500">
             Add a role on the Roles page first.

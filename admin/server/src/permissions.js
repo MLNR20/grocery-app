@@ -74,7 +74,10 @@ permissionRouter.post('/', async (req, res) => {
     if (err.code !== '23505') throw err;
     res
       .status(409)
-      .json({ error: 'That role already has a permission for this resource' });
+      .json({
+        error: 'That role already has a permission for this resource',
+        field: 'resource',
+      });
   }
 });
 

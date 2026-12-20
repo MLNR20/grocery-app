@@ -13,9 +13,10 @@ const REFRESH_TOKEN_DAYS = 7;
 
 /** An error whose message is safe to send to the client. */
 export class AuthError extends Error {
-  constructor(status, message) {
+  constructor(status, message, field) {
     super(message);
     this.status = status;
+    this.field = field;
   }
 }
 
@@ -56,7 +57,7 @@ export const authService = {
     } catch (err) {
       // 23505: unique violation on email.
       if (err.code !== '23505') throw err;
-      throw new AuthError(409, 'That email is already registered');
+      throw new AuthError(409, 'That email is already registered', 'email');
     }
   },
 

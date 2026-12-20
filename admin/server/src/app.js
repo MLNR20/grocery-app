@@ -43,7 +43,9 @@ app.use(
 // Express 5 sends errors from async routes here.
 app.use((err, _req, res, _next) => {
   if (err instanceof AuthError) {
-    return res.status(err.status).json({ error: err.message });
+    return res
+      .status(err.status)
+      .json({ error: err.message, field: err.field });
   }
   console.error(err);
   const status = err.status ?? 500;

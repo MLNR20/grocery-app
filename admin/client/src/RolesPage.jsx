@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
+import FormBuilder from './FormBuilder.jsx'
 
 // The server refuses to change these.
 const BUILT_IN = ['admin', 'customer']
+const FIELDS = [
+  { name: 'name', label: 'Role name', required: true, maxLength: 50 },
+]
 
 function RolesPage({ onSignOut }) {
   const [roles, setRoles] = useState(null)
-  const [name, setName] = useState('')
   const [editing, setEditing] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -47,24 +50,27 @@ function RolesPage({ onSignOut }) {
 
   function startEdit(role) {
     setEditing(role)
-    setName(role.name)
     setError('')
   }
 
   function stopEdit() {
     setEditing(null)
-    setName('')
     setError('')
   }
 
-  async function submit(event) {
-    event.preventDefault()
-    const saved = await save(() =>
-      editing
-        ? api.put(`/roles/${editing.id}`, { name })
-        : api.post('/roles', { name }),
-    )
-    if (saved) stopEdit()
+  // A refused save throws, and the form shows why.
+  async function submit(values) {
+    setBusy(true)
+    setError('')
+    try {
+      await (editing
+        ? api.put(`/roles/${editing.id}`, values)
+        : api.post('/roles', values))
+      stopEdit()
+      await load().catch(fail)
+    } finally {
+      setBusy(false)
+    }
   }
 
   function setActive(role, isActive) {
@@ -86,30 +92,16 @@ function RolesPage({ onSignOut }) {
         <h2 className="mb-3 font-semibold">
           {editing ? `Edit ${editing.name}` : 'Add a role'}
         </h2>
-        <form className="flex flex-wrap items-end gap-3" onSubmit={submit}>
-          <label className="field flex-1 basis-40">
-            Role name
-            <input
-              className="input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={50}
-              required
-            />
-          </label>
-          <button className="btn btn-primary" disabled={busy}>
-            {editing ? 'Save changes' : 'Add role'}
-          </button>
-          {editing && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={stopEdit}
-            >
-              Cancel
-            </button>
-          )}
-        </form>
+        <FormBuilder
+          key={editing?.id ?? 'new'}
+          fields={FIELDS}
+          initialValues={editing}
+          onSubmit={submit}
+          submitLabel={editing ? 'Save changes' : 'Add role'}
+          onCancel={editing ? stopEdit : undefined}
+          onSignOut={onSignOut}
+          disabled={busy}
+        />
       </section>
 
       {error && (

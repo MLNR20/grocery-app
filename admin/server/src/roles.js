@@ -34,7 +34,9 @@ async function reply(res, status, write) {
   } catch (err) {
     // 23505: unique violation on name, ignoring capitals.
     if (err.code !== '23505') throw err;
-    res.status(409).json({ error: 'A role with that name already exists' });
+    res
+      .status(409)
+      .json({ error: 'A role with that name already exists', field: 'name' });
   }
 }
 
