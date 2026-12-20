@@ -91,6 +91,11 @@ ALTER TABLE groceries
   ADD COLUMN IF NOT EXISTS date_updated TIMESTAMPTZ NOT NULL DEFAULT now(),
   ADD COLUMN IF NOT EXISTS is_active    BOOLEAN NOT NULL DEFAULT true;
 
+-- One active item per name on a user's list, ignoring case. This fails, without
+-- changing anything, if the table already holds such duplicates.
+CREATE UNIQUE INDEX IF NOT EXISTS groceries_one_active_name
+  ON groceries (user_id, lower(name)) WHERE is_active;
+
 CREATE TABLE IF NOT EXISTS products (
   id           SERIAL PRIMARY KEY,
   name         TEXT NOT NULL UNIQUE,
@@ -128,3 +133,26 @@ CREATE TABLE IF NOT EXISTS addresses (
   CHECK ((latitude IS NULL) = (longitude IS NULL))
 );
 CREATE INDEX IF NOT EXISTS addresses_user_id ON addresses (user_id);
+
+-- A user's order. What was ordered is in order_items.
+CREATE TABLE IF NOT EXISTS orders (
+  id           SERIAL PRIMARY KEY,
+  user_id      INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  date_created TIMESTAMPTZ NOT NULL DEFAULT now(),
+  date_updated TIMESTAMPTZ NOT NULL DEFAULT now(),
+  is_active    BOOLEAN NOT NULL DEFAULT true
+);
+CREATE INDEX IF NOT EXISTS orders_user_id ON orders (user_id);
+
+-- unit_price is what one unit cost when ordered, so it is kept here.
+CREATE TABLE IF NOT EXISTS order_items (
+  id           SERIAL PRIMARY KEY,
+  order_id     INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+  product_id   INTEGER NOT NULL REFERENCES products (id),
+  quantity     INTEGER NOT NULL CHECK (quantity > 0),
+  unit_price   NUMERIC(10, 2) NOT NULL CHECK (unit_price >= 0),
+  date_created TIMESTAMPTZ NOT NULL DEFAULT now(),
+  date_updated TIMESTAMPTZ NOT NULL DEFAULT now(),
+  is_active    BOOLEAN NOT NULL DEFAULT true
+);
+CREATE INDEX IF NOT EXISTS order_items_order_id ON order_items (order_id);

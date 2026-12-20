@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage, logout, tokens } from './api.js'
 import AdminLayout from './AdminLayout.jsx'
+import GroceriesPage from './GroceriesPage.jsx'
 import PermissionsPage from './PermissionsPage.jsx'
 import ProductsPage from './ProductsPage.jsx'
 import RolesPage from './RolesPage.jsx'
@@ -10,6 +11,7 @@ import UsersPage from './UsersPage.jsx'
 // Add an entry here for each new admin page.
 const PAGES = [
   { id: 'products', label: 'Products', icon: '📦', Page: ProductsPage },
+  { id: 'groceries', label: 'Groceries', icon: '🛒', Page: GroceriesPage },
   { id: 'users', label: 'Users', icon: '👥', Page: UsersPage },
   { id: 'roles', label: 'Roles', icon: '🔑', Page: RolesPage },
   { id: 'permissions', label: 'Permissions', icon: '🛡️', Page: PermissionsPage },

@@ -4,6 +4,7 @@ import express from 'express';
 import { addressRouter } from './addresses.js';
 import { authRouter, requireAuth, requireRole } from './auth.js';
 import { ROLES } from './entities/role.js';
+import { groceryAdminRouter } from './groceryAdmin.js';
 import { groceryRouter } from './groceries.js';
 import { requirePermission } from './middleware/requirePermission.js';
 import { permissionRouter } from './permissions.js';
@@ -23,6 +24,12 @@ app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRouter);
 app.use('/api/products', productRouter);
 app.use('/api/groceries', requireAuth, groceryRouter);
+app.use(
+  '/api/admin/groceries',
+  requireAuth,
+  requirePermission('groceries'),
+  groceryAdminRouter,
+);
 app.use('/api/addresses', requireAuth, addressRouter);
 app.use('/api/roles', requireAuth, requirePermission('roles'), roleRouter);
 app.use('/api/users', requireAuth, requirePermission('users'), userRouter);

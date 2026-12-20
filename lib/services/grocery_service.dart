@@ -62,11 +62,19 @@ class GroceryService {
     }).timeout(_timeout);
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw http.ClientException(
-        'Server returned ${response.statusCode}',
-        Uri.parse(url),
-      );
+      throw http.ClientException(_errorMessage(response), Uri.parse(url));
     }
     return response;
+  }
+
+  /// The server's own explanation when it sends one.
+  String _errorMessage(http.Response response) {
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map && body['error'] is String) return body['error'] as String;
+    } on FormatException {
+      // Not JSON, for example a proxy's error page.
+    }
+    return 'Server returned ${response.statusCode}';
   }
 }

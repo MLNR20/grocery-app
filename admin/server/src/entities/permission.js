@@ -1,7 +1,10 @@
 import { BaseEntity } from './baseEntity.js';
 
-/** What permissions can be granted on. Groceries and addresses belong to their user. */
-export const RESOURCES = ['products', 'roles', 'users'];
+/**
+ * What permissions can be granted on. "groceries" means everyone's lists; users
+ * need no permission for their own.
+ */
+export const RESOURCES = ['groceries', 'products', 'roles', 'users'];
 
 export const FLAGS = ['canRead', 'canWrite', 'canUpdate', 'canDelete'];
 

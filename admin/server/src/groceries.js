@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { groceryRepository } from './repositories/groceryRepository.js';
+import { writeUniqueGrocery } from './validation/uniqueGrocery.js';
 
 // Every query is limited to the signed-in user (set by requireAuth).
 export const groceryRouter = Router();
@@ -8,7 +9,7 @@ export const groceryRouter = Router();
 // Deleted items stay in the table but are never shown or changed again.
 const ownedBy = (req) => ({ userId: req.user.id, isActive: true });
 
-function parseItem(body) {
+export function parseItem(body) {
   const name = typeof body?.name === 'string' ? body.name.trim() : '';
   const quantity = body?.quantity ?? 1;
   if (!name) return { error: 'name is required' };
@@ -33,21 +34,27 @@ groceryRouter.get('/', async (req, res) => {
 groceryRouter.post('/', async (req, res) => {
   const { item, error } = parseItem(req.body);
   if (error) return res.status(400).json({ error });
-  const created = await groceryRepository.create({ ...item, ...ownedBy(req) });
-  res.status(201).json(created);
+  const data = { ...item, ...ownedBy(req) };
+  await writeUniqueGrocery(res, 201, data, () =>
+    groceryRepository.create(data),
+  );
 });
 
 groceryRouter.put('/:id', async (req, res) => {
   const { item, error } = parseItem(req.body);
   if (error) return res.status(400).json({ error });
 
-  const updated = await groceryRepository.update(
-    Number(req.params.id),
-    item,
-    ownedBy(req),
+  const id = Number(req.params.id);
+  // Someone else's item is "Not found", whatever its new name would clash with.
+  const [existing] = await groceryRepository.findAll({ ...ownedBy(req), id });
+  if (!existing) return res.status(404).json({ error: 'Not found' });
+
+  await writeUniqueGrocery(
+    res,
+    200,
+    { ...item, id, userId: req.user.id },
+    () => groceryRepository.update(id, item, ownedBy(req)),
   );
-  if (!updated) return res.status(404).json({ error: 'Not found' });
-  res.json(updated);
 });
 
 // Soft delete: the row stays, with isActive = false.
