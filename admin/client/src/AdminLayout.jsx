@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Bell, ShoppingCart, User } from 'lucide-react'
 
 /** Drop-down box under the navbar's right edge. */
 const panel =
@@ -9,7 +10,7 @@ const panel =
  * the left, page content on the right. On narrow screens the menu is hidden
  * behind a button in the navbar.
  *
- * items: [{ id, label, icon }]
+ * items: [{ id, label, Icon }], where Icon is a Lucide icon.
  */
 function AdminLayout({ admin, items, current, onSelect, onSignOut, children }) {
   const [open, setOpen] = useState(false)
@@ -29,8 +30,9 @@ function AdminLayout({ admin, items, current, onSelect, onSignOut, children }) {
         >
           Menu
         </button>
-        <p className="text-base font-semibold whitespace-nowrap sm:text-lg">
-          <span aria-hidden="true">🛒 </span>Grocery Admin
+        <p className="flex items-center gap-2 text-base font-semibold whitespace-nowrap sm:text-lg">
+          <ShoppingCart className="size-5 text-green-700" aria-hidden="true" />
+          Grocery Admin
         </p>
 
         <div className="ml-auto flex items-center gap-2">
@@ -40,19 +42,7 @@ function AdminLayout({ admin, items, current, onSelect, onSignOut, children }) {
             aria-label="Notifications"
             title="Notifications"
           >
-            <svg
-              className="size-6"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
-              <path d="M10 20a2 2 0 0 0 4 0" />
-            </svg>
+            <Bell className="size-6" aria-hidden="true" />
           </button>
           <button
             className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-green-100 text-green-800 hover:bg-green-200"
@@ -60,18 +50,7 @@ function AdminLayout({ admin, items, current, onSelect, onSignOut, children }) {
             aria-label="Profile"
             title="Profile"
           >
-            <svg
-              className="size-6"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" />
-            </svg>
+            <User className="size-6" aria-hidden="true" />
           </button>
         </div>
 
@@ -119,7 +98,7 @@ function AdminLayout({ admin, items, current, onSelect, onSignOut, children }) {
                 aria-current={item.id === current ? 'page' : undefined}
                 onClick={() => select(item.id)}
               >
-                <span aria-hidden="true">{item.icon}</span>
+                <item.Icon className="size-5 shrink-0" aria-hidden="true" />
                 {item.label}
               </button>
             ))}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { KeyRound, Package, Shield, ShoppingCart, Users } from 'lucide-react'
 import { api, errorMessage, logout, tokens } from './api.js'
 import AdminLayout from './AdminLayout.jsx'
 import GroceriesPage from './GroceriesPage.jsx'
@@ -10,11 +11,11 @@ import UsersPage from './UsersPage.jsx'
 
 // Add an entry here for each new admin page.
 const PAGES = [
-  { id: 'products', label: 'Products', icon: '📦', Page: ProductsPage },
-  { id: 'groceries', label: 'Groceries', icon: '🛒', Page: GroceriesPage },
-  { id: 'users', label: 'Users', icon: '👥', Page: UsersPage },
-  { id: 'roles', label: 'Roles', icon: '🔑', Page: RolesPage },
-  { id: 'permissions', label: 'Permissions', icon: '🛡️', Page: PermissionsPage },
+  { id: 'products', label: 'Products', Icon: Package, Page: ProductsPage },
+  { id: 'groceries', label: 'Groceries', Icon: ShoppingCart, Page: GroceriesPage },
+  { id: 'users', label: 'Users', Icon: Users, Page: UsersPage },
+  { id: 'roles', label: 'Roles', Icon: KeyRound, Page: RolesPage },
+  { id: 'permissions', label: 'Permissions', Icon: Shield, Page: PermissionsPage },
 ]
 
 function App() {
@@ -92,10 +93,10 @@ function App() {
       <div className="card w-full max-w-sm p-8 shadow-lg">
         <div className="mb-6 text-center">
           <div
-            className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-green-100 text-3xl"
+            className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-green-100 text-green-800"
             aria-hidden="true"
           >
-            🛒
+            <ShoppingCart className="size-7" />
           </div>
           <h1 className="text-2xl font-semibold">Grocery Admin</h1>
           <p className="text-sm text-gray-500">
