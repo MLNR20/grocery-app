@@ -27,6 +27,38 @@ export class BaseRepository {
     return rows;
   }
 
+  /**
+   * One page of the rows in `scope`, and how many there are in all. `search`
+   * keeps rows holding that text, ignoring case, in any of `searchIn`.
+   */
+  async findPage({ scope = {}, search = '', searchIn = [], limit, offset = 0 }) {
+    const entries = Object.entries(scope);
+    const values = entries.map(([, value]) => value);
+    const clauses = entries.length ? [this.conditions(entries, 1)] : [];
+    if (search) {
+      // % and _ are ordinary characters in what someone searches for.
+      values.push(`%${search.replace(/[\\%_]/g, '\\$&')}%`);
+      const matches = searchIn.map(
+        (property) => `${this.column(property)} ILIKE $${values.length}`,
+      );
+      // A table with nothing to search matches nothing, not everything.
+      clauses.push(matches.length ? `(${matches.join(' OR ')})` : 'false');
+      if (!matches.length) values.pop();
+    }
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+
+    const count = await this.db.query(
+      `SELECT count(*)::int AS total FROM ${this.table} ${where}`,
+      values,
+    );
+    const { rows } = await this.db.query(
+      `SELECT ${this.columns()} FROM ${this.table} ${where}
+       ORDER BY id LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+      [...values, limit, offset],
+    );
+    return { rows, total: count.rows[0].total };
+  }
+
   findById(id) {
     return this.findOneBy('id', id);
   }

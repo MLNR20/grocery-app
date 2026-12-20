@@ -11,6 +11,11 @@ export class EntityRepository extends BaseRepository {
     return (await super.findAll(scope)).map((row) => new this.Entity(row));
   }
 
+  async findPage(options) {
+    const { rows, total } = await super.findPage(options);
+    return { rows: rows.map((row) => new this.Entity(row)), total };
+  }
+
   async findOneBy(property, value) {
     return this.toEntity(await super.findOneBy(property, value));
   }

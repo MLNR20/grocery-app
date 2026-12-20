@@ -1,0 +1,47 @@
+// Paging and search for any entity. Pass it a repository; the entity says which
+// of its fields are searched, in `static searchable`.
+
+export const DEFAULT_PAGE = 1;
+export const DEFAULT_LIMIT = 10;
+export const MAX_LIMIT = 100;
+
+/** A whole number from 1 up to `max`, or `fallback` for anything else. */
+function positive(value, fallback, max) {
+  const number = Number(value);
+  return Number.isInteger(number) && number >= 1
+    ? Math.min(number, max)
+    : fallback;
+}
+
+/**
+ * One page of a repository's active records.
+ *
+ * page, limit and search may come straight from a query string. scope narrows
+ * the records further, such as { userId: 5 }; it cannot bring back inactive
+ * ones.
+ *
+ * Returns { items, page, limit, total, totalPages }.
+ */
+export async function paginate(
+  repository,
+  { page, limit, search, scope = {} } = {},
+) {
+  const current = positive(page, DEFAULT_PAGE, 1_000_000_000);
+  const size = positive(limit, DEFAULT_LIMIT, MAX_LIMIT);
+
+  const { rows, total } = await repository.findPage({
+    scope: { ...scope, isActive: true },
+    search: typeof search === 'string' ? search.trim() : '',
+    searchIn: repository.Entity.searchable ?? [],
+    limit: size,
+    offset: (current - 1) * size,
+  });
+
+  return {
+    items: rows,
+    page: current,
+    limit: size,
+    total,
+    totalPages: Math.ceil(total / size),
+  };
+}

@@ -11,6 +11,7 @@ export const FLAGS = ['canRead', 'canWrite', 'canUpdate', 'canDelete'];
 /** What one role may do with one resource. */
 export class Permission extends BaseEntity {
   static table = 'permissions';
+  static searchable = ['resource'];
   static fields = {
     ...BaseEntity.fields,
     roleId: 'role_id',

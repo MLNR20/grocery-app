@@ -2,6 +2,7 @@ import { BaseEntity } from './baseEntity.js';
 
 export class User extends BaseEntity {
   static table = 'users';
+  static searchable = ['firstName', 'lastName', 'email'];
   static fields = {
     ...BaseEntity.fields,
     firstName: 'first_name',
