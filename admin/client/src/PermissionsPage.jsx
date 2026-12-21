@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
+import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
 
 // Mirrors the server: what can be granted, and which roles cannot be.
@@ -132,12 +133,14 @@ function PermissionsPage({ onSignOut }) {
         Choose what each staff role may do. Admins can already do everything.
       </p>
 
-      <section className="card mb-6 p-5">
-        <h2 className="mb-3 font-semibold">
-          {editing
+      <Card
+        className="mb-6"
+        title={
+          editing
             ? `Edit ${roleName(editing.roleId)} on ${editing.resource}`
-            : 'Add a permission'}
-        </h2>
+            : 'Add a permission'
+        }
+      >
         <FormBuilder
           key={editing?.id ?? 'new'}
           fields={fields}
@@ -153,7 +156,7 @@ function PermissionsPage({ onSignOut }) {
             Add a role on the Roles page first.
           </p>
         )}
-      </section>
+      </Card>
 
       {error && (
         <p
@@ -164,7 +167,7 @@ function PermissionsPage({ onSignOut }) {
         </p>
       )}
 
-      <section className="card overflow-x-auto">
+      <Card className="overflow-x-auto">
         {permissions === null ? (
           <p className="p-5 text-sm text-gray-500">
             {error ? 'Permissions could not be loaded' : 'Loading…'}
@@ -228,7 +231,7 @@ function PermissionsPage({ onSignOut }) {
             </tbody>
           </table>
         )}
-      </section>
+      </Card>
     </>
   )
 }

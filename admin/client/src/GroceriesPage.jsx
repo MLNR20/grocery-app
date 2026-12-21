@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
+import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
 
 const PATH = '/admin/groceries'
@@ -134,12 +135,14 @@ function GroceriesPage({ onSignOut }) {
           : `${activeCount} of ${items.length} on someone's list`}
       </p>
 
-      <section className="card mb-6 p-5">
-        <h2 className="mb-3 font-semibold">
-          {editing
+      <Card
+        className="mb-6"
+        title={
+          editing
             ? `Edit ${editing.name} for ${ownerName(editing.userId)}`
-            : 'Add an item'}
-        </h2>
+            : 'Add an item'
+        }
+      >
         <FormBuilder
           key={editing?.id ?? 'new'}
           fields={fields}
@@ -150,7 +153,7 @@ function GroceriesPage({ onSignOut }) {
           onSignOut={onSignOut}
           disabled={busy}
         />
-      </section>
+      </Card>
 
       {error && (
         <p
@@ -161,7 +164,7 @@ function GroceriesPage({ onSignOut }) {
         </p>
       )}
 
-      <section className="card overflow-x-auto">
+      <Card className="overflow-x-auto">
         {items === null ? (
           <p className="p-5 text-sm text-gray-500">
             {error ? 'Groceries could not be loaded' : 'Loading…'}
@@ -223,7 +226,7 @@ function GroceriesPage({ onSignOut }) {
             </tbody>
           </table>
         )}
-      </section>
+      </Card>
     </>
   )
 }

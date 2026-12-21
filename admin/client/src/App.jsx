@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { KeyRound, Package, Shield, ShoppingCart, Users } from 'lucide-react'
 import { api, errorMessage, logout, tokens } from './api.js'
 import AdminLayout from './AdminLayout.jsx'
+import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
 import GroceriesPage from './GroceriesPage.jsx'
 import PermissionsPage from './PermissionsPage.jsx'
@@ -83,7 +84,7 @@ function App() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-8">
-      <div className="card w-full max-w-sm p-8 shadow-lg">
+      <Card as="div" className="w-full max-w-sm p-8 shadow-lg">
         <div className="mb-6 text-center">
           <div
             className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-green-100 text-green-800"
@@ -119,7 +120,7 @@ function App() {
             )}
           </FormBuilder>
         )}
-      </div>
+      </Card>
     </main>
   )
 }

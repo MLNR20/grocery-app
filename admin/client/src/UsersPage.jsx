@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
+import Card from './Card.jsx'
 
 function UsersPage({ admin, onSignOut }) {
   const [users, setUsers] = useState(null)
@@ -71,7 +72,7 @@ function UsersPage({ admin, onSignOut }) {
         </p>
       )}
 
-      <section className="card overflow-x-auto">
+      <Card className="overflow-x-auto">
         {users === null ? (
           <p className="p-5 text-sm text-gray-500">
             {error ? 'Users could not be loaded' : 'Loading…'}
@@ -152,7 +153,7 @@ function UsersPage({ admin, onSignOut }) {
             </tbody>
           </table>
         )}
-      </section>
+      </Card>
     </>
   )
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
+import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
 
 // The server refuses to change these.
@@ -88,10 +89,12 @@ function RolesPage({ onSignOut }) {
         The admin and customer roles are built in
       </p>
 
-      <section className="card mb-6 p-5">
-        <h2 className="mb-3 font-semibold">
-          {editing ? `Edit ${editing.name}` : 'Add a role'}
-        </h2>
+      <Card
+        className="mb-6"
+        title={
+          editing ? `Edit ${editing.name}` : 'Add a role'
+        }
+      >
         <FormBuilder
           key={editing?.id ?? 'new'}
           fields={FIELDS}
@@ -102,7 +105,7 @@ function RolesPage({ onSignOut }) {
           onSignOut={onSignOut}
           disabled={busy}
         />
-      </section>
+      </Card>
 
       {error && (
         <p
@@ -113,7 +116,7 @@ function RolesPage({ onSignOut }) {
         </p>
       )}
 
-      <section className="card overflow-x-auto">
+      <Card className="overflow-x-auto">
         {roles === null ? (
           <p className="p-5 text-sm text-gray-500">
             {error ? 'Roles could not be loaded' : 'Loading…'}
@@ -177,7 +180,7 @@ function RolesPage({ onSignOut }) {
             </tbody>
           </table>
         )}
-      </section>
+      </Card>
     </>
   )
 }

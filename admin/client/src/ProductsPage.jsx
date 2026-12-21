@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
+import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
 
 const FIELDS = [
@@ -92,10 +93,12 @@ function ProductsPage({ onSignOut }) {
           : `${activeCount} of ${products.length} shown in the app`}
       </p>
 
-      <section className="card mb-6 p-5">
-        <h2 className="mb-3 font-semibold">
-          {editing ? `Edit ${editing.name}` : 'Add a product'}
-        </h2>
+      <Card
+        className="mb-6"
+        title={
+          editing ? `Edit ${editing.name}` : 'Add a product'
+        }
+      >
         <FormBuilder
           key={editing?.id ?? 'new'}
           fields={FIELDS}
@@ -106,7 +109,7 @@ function ProductsPage({ onSignOut }) {
           onSignOut={onSignOut}
           disabled={busy}
         />
-      </section>
+      </Card>
 
       {error && (
         <p
@@ -117,7 +120,7 @@ function ProductsPage({ onSignOut }) {
         </p>
       )}
 
-      <section className="card overflow-x-auto">
+      <Card className="overflow-x-auto">
         {products === null ? (
           <p className="p-5 text-sm text-gray-500">
             {error ? 'Products could not be loaded' : 'Loading…'}
@@ -177,7 +180,7 @@ function ProductsPage({ onSignOut }) {
             </tbody>
           </table>
         )}
-      </section>
+      </Card>
     </>
   )
 }
