@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../app_routes.dart';
 import '../components/app_form.dart';
+import 'forgot_password_dialog.dart';
 
 /// Sign-in form with a link to the register screen.
 class LoginForm extends StatelessWidget {
@@ -14,6 +15,18 @@ class LoginForm extends StatelessWidget {
     await Navigator.pushNamed(context, AppRoutes.register);
     // Don't carry a sign-up error back to this form.
     auth.clearError();
+  }
+
+  Future<void> _forgotPassword(BuildContext context) async {
+    final auth = context.read<AuthViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
+    final email = await showDialog<String>(
+      context: context,
+      builder: (_) => const ForgotPasswordDialog(),
+    );
+    if (email == null) return;
+    final message = await auth.forgotPassword(email);
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -41,9 +54,17 @@ class LoginForm extends StatelessWidget {
             (values) => auth.login(values['email']!, values['password']!),
         isBusy: auth.isBusy,
         error: auth.error,
-        footer: TextButton(
-          onPressed: auth.isBusy ? null : () => _openRegister(context),
-          child: const Text("Don't have an account? Sign up"),
+        footer: Column(
+          children: [
+            TextButton(
+              onPressed: auth.isBusy ? null : () => _forgotPassword(context),
+              child: const Text('Forgot password?'),
+            ),
+            TextButton(
+              onPressed: auth.isBusy ? null : () => _openRegister(context),
+              child: const Text("Don't have an account? Sign up"),
+            ),
+          ],
         ),
       ),
     );

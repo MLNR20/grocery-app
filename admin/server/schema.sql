@@ -156,3 +156,16 @@ CREATE TABLE IF NOT EXISTS order_items (
   is_active    BOOLEAN NOT NULL DEFAULT true
 );
 CREATE INDEX IF NOT EXISTS order_items_order_id ON order_items (order_id);
+
+-- Forgotten-password links. Only a hash of each token is stored.
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id           SERIAL PRIMARY KEY,
+  user_id      INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  token_hash   TEXT NOT NULL UNIQUE,
+  expires_at   TIMESTAMPTZ NOT NULL,
+  date_created TIMESTAMPTZ NOT NULL DEFAULT now(),
+  date_updated TIMESTAMPTZ NOT NULL DEFAULT now(),
+  is_active    BOOLEAN NOT NULL DEFAULT true
+);
+CREATE INDEX IF NOT EXISTS password_reset_tokens_user_id
+  ON password_reset_tokens (user_id);

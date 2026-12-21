@@ -41,6 +41,17 @@ authRouter.post('/logout', async (req, res) => {
   res.status(204).end();
 });
 
+// The answer is the same whether or not the email has an account.
+authRouter.post('/forgot-password', async (req, res) => {
+  await authService.forgotPassword(req.body?.email);
+  res.json({ message: 'If that email has an account, a reset link was sent' });
+});
+
+authRouter.post('/reset-password', async (req, res) => {
+  await authService.resetPassword(req.body ?? {});
+  res.status(204).end();
+});
+
 authRouter.get('/me', requireAuth, (req, res) => res.json(req.user));
 
 // Needs delete on users. Deactivates rather than deletes.

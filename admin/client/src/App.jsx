@@ -5,6 +5,7 @@ import AdminLayout from './AdminLayout.jsx'
 import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
 import GroceriesPage from './GroceriesPage.jsx'
+import { ForgotPasswordForm, ResetPasswordForm } from './PasswordForms.jsx'
 import PermissionsPage from './PermissionsPage.jsx'
 import ProductsPage from './ProductsPage.jsx'
 import RolesPage from './RolesPage.jsx'
@@ -15,6 +16,22 @@ const SIGN_IN_FIELDS = [
   { name: 'email', label: 'Email', type: 'email', autoComplete: 'username' },
   { name: 'password', label: 'Password', type: 'password', autoComplete: 'current-password' },
 ].map((field) => ({ ...field, required: true }))
+
+// What the sign-in screen says after another screen sends someone back to it.
+const NOTICES = {
+  signedUp: 'Account created. Ask an admin to give you the admin role, then sign in.',
+  sent: 'If that email has an account, a reset link was sent. It works for 30 minutes.',
+  passwordChanged: 'Password changed. You can now sign in with it.',
+}
+const HEADINGS = {
+  signUp: 'Create your account',
+  forgot: 'Get a link to reset your password',
+  reset: 'Choose a new password',
+}
+
+// A reset link looks like /#reset=TOKEN.
+const readResetToken = () =>
+  new URLSearchParams(window.location.hash.slice(1)).get('reset')
 
 // Add an entry here for each new admin page.
 const PAGES = [
@@ -29,13 +46,30 @@ function App() {
   const [admin, setAdmin] = useState(null)
   const [error, setError] = useState('')
   const [current, setCurrent] = useState(PAGES[0].id)
-  // Signed-out screen: 'signIn', 'signUp' or 'signedUp' (sign-in with a notice).
-  const [view, setView] = useState('signIn')
+  const [resetToken, setResetToken] = useState(readResetToken)
+  // 'signIn', 'signUp', 'forgot', 'reset', or a key of NOTICES for sign-in.
+  const [view, setView] = useState(resetToken ? 'reset' : 'signIn')
 
   function showView(next) {
     setError('')
     setView(next)
   }
+
+  // Opens the reset screen for a link, even one pasted into this tab.
+  useEffect(() => {
+    function openResetLink() {
+      const token = readResetToken()
+      if (!token) return
+      setResetToken(token)
+      setError('')
+      setView('reset')
+      // Keeps the token out of the history and bookmarks.
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+    openResetLink()
+    window.addEventListener('hashchange', openResetLink)
+    return () => window.removeEventListener('hashchange', openResetLink)
+  }, [])
 
   // Restore the session after a page reload.
   useEffect(() => {
@@ -67,7 +101,7 @@ function App() {
     setAdmin(null)
   }, [])
 
-  if (admin) {
+  if (admin && view !== 'reset') {
     const { Page } = PAGES.find((page) => page.id === current)
     return (
       <AdminLayout
@@ -94,7 +128,7 @@ function App() {
           </div>
           <h1 className="text-2xl font-semibold">Grocery Admin</h1>
           <p className="text-sm text-gray-500">
-            {view === 'signUp' ? 'Create your account' : 'Sign in to manage the store'}
+            {HEADINGS[view] ?? 'Sign in to manage the store'}
           </p>
         </div>
         {view === 'signUp' ? (
@@ -102,23 +136,48 @@ function App() {
             onDone={() => showView('signedUp')}
             onCancel={() => showView('signIn')}
           />
+        ) : view === 'forgot' ? (
+          <ForgotPasswordForm
+            onDone={() => showView('sent')}
+            onCancel={() => showView('signIn')}
+          />
+        ) : view === 'reset' ? (
+          <ResetPasswordForm
+            key={resetToken}
+            token={resetToken}
+            onDone={() => {
+              // The server has ended every session, this one included.
+              signOut()
+              showView('passwordChanged')
+            }}
+            onCancel={() => showView('signIn')}
+          />
         ) : (
-          <FormBuilder
-            layout="column"
-            fields={SIGN_IN_FIELDS}
-            onSubmit={signIn}
-            submitLabel="Sign in"
-            busyLabel="Signing in…"
-            onCancel={() => showView('signUp')}
-            cancelLabel="Create an account"
-            error={error}
-          >
-            {view === 'signedUp' && (
-              <p role="status" className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
-                Account created. Ask an admin to give you the admin role, then sign in.
-              </p>
-            )}
-          </FormBuilder>
+          <>
+            <FormBuilder
+              layout="column"
+              fields={SIGN_IN_FIELDS}
+              onSubmit={signIn}
+              submitLabel="Sign in"
+              busyLabel="Signing in…"
+              onCancel={() => showView('signUp')}
+              cancelLabel="Create an account"
+              error={error}
+            >
+              {NOTICES[view] && (
+                <p role="status" className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
+                  {NOTICES[view]}
+                </p>
+              )}
+            </FormBuilder>
+            <button
+              type="button"
+              className="mt-4 w-full cursor-pointer text-sm text-green-700 hover:underline"
+              onClick={() => showView('forgot')}
+            >
+              Forgot password?
+            </button>
+          </>
         )}
       </Card>
     </main>

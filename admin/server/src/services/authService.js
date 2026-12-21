@@ -4,12 +4,20 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
 import { ROLES } from '../entities/role.js';
+import { passwordResetRepository } from '../repositories/passwordResetRepository.js';
 import { refreshTokenRepository } from '../repositories/refreshTokenRepository.js';
 import { userRepository } from '../repositories/userRepository.js';
-import { checkNewUser, createUser } from './userService.js';
+import { sendPasswordReset } from './mailer.js';
+import {
+  checkNewUser,
+  checkPassword,
+  createUser,
+  hashPassword,
+} from './userService.js';
 
 const ACCESS_TOKEN_LIFETIME = '15m';
 const REFRESH_TOKEN_DAYS = 7;
+const RESET_TOKEN_MINUTES = 30;
 
 /** An error whose message is safe to send to the client. */
 export class AuthError extends Error {
@@ -29,6 +37,15 @@ async function loadUser(id) {
   return userRepository.withRole(await userRepository.findById(id));
 }
 
+const newToken = () => randomBytes(48).toString('base64url');
+
+/** The token is in the fragment, which browsers never send to a server. */
+function resetLink(token) {
+  const origins = process.env.CLIENT_ORIGIN ?? 'http://localhost:5174';
+  const base = process.env.RESET_URL ?? origins.split(',')[0];
+  return `${base}/#reset=${token}`;
+}
+
 /** A short-lived JWT plus a random, single-use refresh token. */
 async function startSession(user) {
   const accessToken = jwt.sign({ sub: String(user.id) }, process.env.JWT_SECRET, {
@@ -36,7 +53,7 @@ async function startSession(user) {
     expiresIn: ACCESS_TOKEN_LIFETIME,
   });
 
-  const refreshToken = randomBytes(48).toString('base64url');
+  const refreshToken = newToken();
   await refreshTokenRepository.create({
     userId: user.id,
     tokenHash: hashToken(refreshToken),
@@ -100,6 +117,47 @@ export const authService = {
   async logout(refreshToken) {
     if (typeof refreshToken !== 'string' || !refreshToken) return;
     await refreshTokenRepository.consume(hashToken(refreshToken));
+  },
+
+  /**
+   * Sends a reset link if the email has a usable account. The caller is not
+   * told whether it did, so this does not reveal which emails exist.
+   */
+  async forgotPassword(email) {
+    if (typeof email !== 'string' || !email.trim()) {
+      throw new AuthError(400, 'Email is required', 'email');
+    }
+    const user = await userRepository.withRole(
+      await userRepository.findByEmail(email),
+    );
+    if (!isUsable(user)) return;
+
+    // Only the newest link works.
+    await passwordResetRepository.revokeAllForUser(user.id);
+    const token = newToken();
+    await passwordResetRepository.create({
+      userId: user.id,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(Date.now() + RESET_TOKEN_MINUTES * 60_000),
+    });
+    await sendPasswordReset(user.email, resetLink(token));
+  },
+
+  /** Sets a new password from a reset link, and ends every session. */
+  async resetPassword({ token, password }) {
+    // Checked first, so a password that is refused does not use up the link.
+    const weak = checkPassword(password);
+    if (weak) throw new AuthError(400, weak, 'password');
+
+    const invalid = new AuthError(400, 'That reset link is invalid or has expired');
+    if (typeof token !== 'string' || !token) throw invalid;
+    const userId = await passwordResetRepository.consume(hashToken(token));
+    if (userId === null || !isUsable(await loadUser(userId))) throw invalid;
+
+    await userRepository.update(userId, {
+      passwordHash: await hashPassword(password),
+    });
+    await refreshTokenRepository.revokeAllForUser(userId);
   },
 
   /**

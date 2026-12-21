@@ -41,6 +41,19 @@ class AuthViewModel extends ChangeNotifier {
     );
   }
 
+  /// Asks for a password reset link. Returns what to tell the user.
+  Future<String> forgotPassword(String email) async {
+    try {
+      await _service.forgotPassword(email.trim());
+      return 'If that email has an account, a reset link was sent';
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (e) {
+      debugPrint('Password reset request failed: $e');
+      return 'Cannot reach the server';
+    }
+  }
+
   /// Resumes the saved session when the app starts.
   Future<void> restore() async {
     _isRestoring = true;

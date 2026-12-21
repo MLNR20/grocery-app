@@ -49,6 +49,11 @@ class AuthService {
     });
   }
 
+  /// Asks for a reset link. Succeeds whether or not the email has an account.
+  Future<void> forgotPassword(String email) async {
+    _decode(await _post('forgot-password', {'email': email}));
+  }
+
   /// The user from the last session, or null if there is none to resume.
   Future<User?> restore() async {
     if (await _store.read() == null) return null;

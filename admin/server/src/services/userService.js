@@ -15,6 +15,11 @@ export function checkNewUser({ firstName, lastName, email, password }) {
     return 'First name and last name are required';
   }
   if (!EMAIL.test(text(email))) return 'A valid email is required';
+  return checkPassword(password);
+}
+
+/** Returns an error message, or null when the password is acceptable. */
+export function checkPassword(password) {
   // bcrypt only reads the first 72 bytes.
   if (
     typeof password !== 'string' ||
@@ -26,6 +31,8 @@ export function checkNewUser({ firstName, lastName, email, password }) {
   return null;
 }
 
+export const hashPassword = (password) => bcrypt.hash(password, 12);
+
 export async function createUser(details, roleName) {
   const role = await roleRepository.findByName(roleName);
   if (!role) throw new Error(`Role "${roleName}" is missing. Run npm run db:init`);
@@ -34,7 +41,7 @@ export async function createUser(details, roleName) {
     firstName: text(details.firstName),
     lastName: text(details.lastName),
     email: text(details.email).toLowerCase(),
-    passwordHash: await bcrypt.hash(details.password, 12),
+    passwordHash: await hashPassword(details.password),
     roleId: role.id,
   });
   user.role = role;
