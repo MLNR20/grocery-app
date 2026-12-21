@@ -24,7 +24,7 @@ function positive(value, fallback, max) {
  */
 export async function paginate(
   repository,
-  { page, limit, search, scope = {} } = {},
+  { page, limit, search, scope = {}, orderBy, descending } = {},
 ) {
   const current = positive(page, DEFAULT_PAGE, 1_000_000_000);
   const size = positive(limit, DEFAULT_LIMIT, MAX_LIMIT);
@@ -35,6 +35,8 @@ export async function paginate(
     searchIn: repository.Entity.searchable ?? [],
     limit: size,
     offset: (current - 1) * size,
+    orderBy,
+    descending,
   });
 
   return {
@@ -45,3 +47,12 @@ export async function paginate(
     totalPages: Math.ceil(total / size),
   };
 }
+
+/**
+ * A GET handler for ?page=&limit=&search=. Only those three are taken from the
+ * request; `order` is { orderBy, descending }.
+ */
+export const pageHandler = (repository, order) => async (req, res) => {
+  const { page, limit, search } = req.query;
+  res.json(await paginate(repository, { page, limit, search, ...order }));
+};

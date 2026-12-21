@@ -31,7 +31,15 @@ export class BaseRepository {
    * One page of the rows in `scope`, and how many there are in all. `search`
    * keeps rows holding that text, ignoring case, in any of `searchIn`.
    */
-  async findPage({ scope = {}, search = '', searchIn = [], limit, offset = 0 }) {
+  async findPage({
+    scope = {},
+    search = '',
+    searchIn = [],
+    limit,
+    offset = 0,
+    orderBy = 'id',
+    descending = false,
+  }) {
     const entries = Object.entries(scope);
     const values = entries.map(([, value]) => value);
     const clauses = entries.length ? [this.conditions(entries, 1)] : [];
@@ -53,7 +61,8 @@ export class BaseRepository {
     );
     const { rows } = await this.db.query(
       `SELECT ${this.columns()} FROM ${this.table} ${where}
-       ORDER BY id LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+       ORDER BY ${this.column(orderBy)} ${descending ? 'DESC' : 'ASC'}, id
+       LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, limit, offset],
     );
     return { rows, total: count.rows[0].total };

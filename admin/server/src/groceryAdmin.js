@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { parseItem } from './groceries.js';
 import { groceryRepository } from './repositories/groceryRepository.js';
 import { userRepository } from './repositories/userRepository.js';
+import { pageHandler } from './services/paginationService.js';
 import { writeUniqueGrocery } from './validation/uniqueGrocery.js';
 
 // Everyone's items, for staff. Mounted behind the groceries permission.
@@ -23,6 +24,12 @@ groceryAdminRouter.param('id', async (req, res, next, value) => {
 groceryAdminRouter.get('/', async (_req, res) => {
   res.json(await groceryRepository.findAll());
 });
+
+// One page of active items, newest first. Must come before /:id.
+groceryAdminRouter.get(
+  '/page',
+  pageHandler(groceryRepository, { descending: true }),
+);
 
 // Who an item can belong to. Must come before /:id.
 groceryAdminRouter.get('/owners', async (_req, res) => {

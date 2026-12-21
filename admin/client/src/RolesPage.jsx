@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
+import { Pager, SearchBox } from './ListControls.jsx'
+import { usePagedList } from './usePagedList.js'
 
 // The server refuses to change these.
 const BUILT_IN = ['admin', 'customer']
@@ -10,7 +12,6 @@ const FIELDS = [
 ]
 
 function RolesPage({ onSignOut }) {
-  const [roles, setRoles] = useState(null)
   const [editing, setEditing] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -24,14 +25,10 @@ function RolesPage({ onSignOut }) {
     [onSignOut],
   )
 
-  const load = useCallback(
-    () => api.get('/roles').then((res) => setRoles(res.data)),
-    [],
-  )
+  const list = usePagedList('/roles', fail)
+  const roles = list.items
 
-  useEffect(() => {
-    load().catch(fail)
-  }, [load, fail])
+  const load = list.reload
 
   // Runs a change, then reloads. Returns whether the change was saved.
   async function save(change) {
@@ -67,6 +64,7 @@ function RolesPage({ onSignOut }) {
       await (editing
         ? api.put(`/roles/${editing.id}`, values)
         : api.post('/roles', values))
+      if (!editing) list.showFirst()
       stopEdit()
       await load().catch(fail)
     } finally {
@@ -74,12 +72,11 @@ function RolesPage({ onSignOut }) {
     }
   }
 
-  function setActive(role, isActive) {
-    return save(() =>
-      isActive
-        ? api.put(`/roles/${role.id}`, { name: role.name, isActive })
-        : api.delete(`/roles/${role.id}`),
-    )
+  function remove(role) {
+    return save(async () => {
+      await api.delete(`/roles/${role.id}`)
+      if (editing?.id === role.id) stopEdit()
+    })
   }
 
   return (
@@ -116,10 +113,15 @@ function RolesPage({ onSignOut }) {
         </p>
       )}
 
+      <SearchBox list={list} label="Search role name" />
       <Card className="overflow-x-auto">
         {roles === null ? (
           <p className="p-5 text-sm text-gray-500">
             {error ? 'Roles could not be loaded' : 'Loading…'}
+          </p>
+        ) : roles.length === 0 ? (
+          <p className="p-5 text-sm text-gray-500">
+            Nothing matches your search
           </p>
         ) : (
           <table className="w-full text-left text-sm">
@@ -127,31 +129,17 @@ function RolesPage({ onSignOut }) {
               <tr>
                 <th className="px-5 py-3">Role name</th>
                 <th className="px-5 py-3">Role ID</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Actions</th>
+                                <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {roles.map((role) => (
                 <tr key={role.id} className="hover:bg-green-50/50">
-                  <td
-                    className={`px-5 py-3 font-medium ${role.isActive ? '' : 'text-gray-400'}`}
-                  >
+                  <td className="px-5 py-3 font-medium">
                     {role.name}
                   </td>
                   <td className="px-5 py-3 font-mono text-xs text-gray-500">
                     {role.id}
-                  </td>
-                  <td className="px-5 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                        role.isActive
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-500'
-                      }`}
-                    >
-                      {role.isActive ? 'Active' : 'Inactive'}
-                    </span>
                   </td>
                   <td className="space-x-2 px-5 py-2 text-right whitespace-nowrap">
                     {BUILT_IN.includes(role.name) ? (
@@ -166,11 +154,11 @@ function RolesPage({ onSignOut }) {
                           Edit
                         </button>
                         <button
-                          className={`btn btn-secondary py-1.5 ${role.isActive ? 'text-red-700' : 'text-green-700'}`}
-                          onClick={() => setActive(role, !role.isActive)}
+                          className="btn btn-secondary py-1.5 text-red-700"
+                          onClick={() => remove(role)}
                           disabled={busy}
                         >
-                          {role.isActive ? 'Deactivate' : 'Activate'}
+                          Deactivate
                         </button>
                       </>
                     )}
@@ -181,6 +169,7 @@ function RolesPage({ onSignOut }) {
           </table>
         )}
       </Card>
+      <Pager list={list} />
     </>
   )
 }

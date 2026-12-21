@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
+import { Pager, SearchBox } from './ListControls.jsx'
+import { usePagedList } from './usePagedList.js'
 
 // Mirrors the server: what can be granted, and which roles cannot be.
 const RESOURCES = ['groceries', 'products', 'roles', 'users']
@@ -20,7 +22,6 @@ const FLAG_FIELDS = FLAGS.map(([name, label]) => ({
 }))
 
 function PermissionsPage({ onSignOut }) {
-  const [permissions, setPermissions] = useState(null)
   const [roles, setRoles] = useState([])
   const [editing, setEditing] = useState(null)
   const [error, setError] = useState('')
@@ -35,20 +36,20 @@ function PermissionsPage({ onSignOut }) {
     [onSignOut],
   )
 
-  const load = useCallback(
-    () =>
-      Promise.all([api.get('/permissions'), api.get('/roles')]).then(
-        ([permissionList, roleList]) => {
-          setPermissions(permissionList.data)
-          setRoles(roleList.data)
-        },
-      ),
+  const list = usePagedList('/permissions', fail)
+  const permissions = list.items
+
+  const { reload } = list
+  // Every role, for the names in the table and the choices in the form.
+  const loadRoles = useCallback(
+    () => api.get('/roles').then((res) => setRoles(res.data)),
     [],
   )
+  const load = () => Promise.all([reload(), loadRoles()])
 
   useEffect(() => {
-    load().catch(fail)
-  }, [load, fail])
+    loadRoles().catch(fail)
+  }, [loadRoles, fail])
 
   // Runs a change, then reloads. Returns whether the change was saved.
   async function save(change) {
@@ -111,6 +112,7 @@ function PermissionsPage({ onSignOut }) {
       await (editing
         ? api.put(`/permissions/${editing.id}`, values)
         : api.post('/permissions', values))
+      if (!editing) list.showFirst()
       stopEdit()
       await load().catch(fail)
     } finally {
@@ -118,12 +120,11 @@ function PermissionsPage({ onSignOut }) {
     }
   }
 
-  function setActive(permission, isActive) {
-    return save(() =>
-      isActive
-        ? api.put(`/permissions/${permission.id}`, { isActive })
-        : api.delete(`/permissions/${permission.id}`),
-    )
+  function remove(permission) {
+    return save(async () => {
+      await api.delete(`/permissions/${permission.id}`)
+      if (editing?.id === permission.id) stopEdit()
+    })
   }
 
   return (
@@ -167,13 +168,16 @@ function PermissionsPage({ onSignOut }) {
         </p>
       )}
 
+      <SearchBox list={list} label="Search resource" />
       <Card className="overflow-x-auto">
         {permissions === null ? (
           <p className="p-5 text-sm text-gray-500">
             {error ? 'Permissions could not be loaded' : 'Loading…'}
           </p>
         ) : permissions.length === 0 ? (
-          <p className="p-5 text-sm text-gray-500">No permissions yet</p>
+          <p className="p-5 text-sm text-gray-500">
+            {list.search ? 'Nothing matches your search' : 'No permissions yet'}
+          </p>
         ) : (
           <table className="w-full text-left text-sm">
             <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
@@ -181,16 +185,13 @@ function PermissionsPage({ onSignOut }) {
                 <th className="px-5 py-3">Role</th>
                 <th className="px-5 py-3">Resource</th>
                 <th className="px-5 py-3">Allowed</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Actions</th>
+                                <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {permissions.map((permission) => (
                 <tr key={permission.id} className="hover:bg-green-50/50">
-                  <td
-                    className={`px-5 py-3 font-medium ${permission.isActive ? '' : 'text-gray-400'}`}
-                  >
+                  <td className="px-5 py-3 font-medium">
                     {roleName(permission.roleId)}
                   </td>
                   <td className="px-5 py-3">{permission.resource}</td>
@@ -198,17 +199,6 @@ function PermissionsPage({ onSignOut }) {
                     {FLAGS.filter(([key]) => permission[key])
                       .map(([, label]) => label)
                       .join(', ') || 'Nothing'}
-                  </td>
-                  <td className="px-5 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                        permission.isActive
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-500'
-                      }`}
-                    >
-                      {permission.isActive ? 'Active' : 'Inactive'}
-                    </span>
                   </td>
                   <td className="space-x-2 px-5 py-2 text-right whitespace-nowrap">
                     <button
@@ -219,11 +209,11 @@ function PermissionsPage({ onSignOut }) {
                       Edit
                     </button>
                     <button
-                      className={`btn btn-secondary py-1.5 ${permission.isActive ? 'text-red-700' : 'text-green-700'}`}
-                      onClick={() => setActive(permission, !permission.isActive)}
+                      className="btn btn-secondary py-1.5 text-red-700"
+                      onClick={() => remove(permission)}
                       disabled={busy}
                     >
-                      {permission.isActive ? 'Deactivate' : 'Activate'}
+                      Deactivate
                     </button>
                   </td>
                 </tr>
@@ -232,6 +222,7 @@ function PermissionsPage({ onSignOut }) {
           </table>
         )}
       </Card>
+      <Pager list={list} />
     </>
   )
 }

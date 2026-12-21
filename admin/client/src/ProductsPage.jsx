@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
+import { Pager, SearchBox } from './ListControls.jsx'
+import { usePagedList } from './usePagedList.js'
 
 const FIELDS = [
   ['name', 'Name'],
@@ -10,7 +12,6 @@ const FIELDS = [
 ].map(([name, label]) => ({ name, label, required: true, maxLength: 100 }))
 
 function ProductsPage({ onSignOut }) {
-  const [products, setProducts] = useState(null)
   const [editing, setEditing] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -24,14 +25,10 @@ function ProductsPage({ onSignOut }) {
     [onSignOut],
   )
 
-  const load = useCallback(
-    () => api.get('/products/all').then((res) => setProducts(res.data)),
-    [],
-  )
+  const list = usePagedList('/products', fail)
+  const products = list.items
 
-  useEffect(() => {
-    load().catch(fail)
-  }, [load, fail])
+  const load = list.reload
 
   // Runs a change, then reloads. Returns whether the change was saved.
   async function save(change) {
@@ -67,6 +64,7 @@ function ProductsPage({ onSignOut }) {
       await (editing
         ? api.put(`/products/${editing.id}`, values)
         : api.post('/products', values))
+      if (!editing) list.showFirst()
       stopEdit()
       await load().catch(fail)
     } finally {
@@ -74,23 +72,18 @@ function ProductsPage({ onSignOut }) {
     }
   }
 
-  function setActive(product, isActive) {
-    return save(() =>
-      isActive
-        ? api.put(`/products/${product.id}`, { ...product, isActive })
-        : api.delete(`/products/${product.id}`),
-    )
+  function remove(product) {
+    return save(async () => {
+      await api.delete(`/products/${product.id}`)
+      if (editing?.id === product.id) stopEdit()
+    })
   }
-
-  const activeCount = products?.filter((p) => p.isActive).length ?? 0
 
   return (
     <>
       <h1 className="text-2xl font-semibold">Products</h1>
       <p className="mb-5 text-sm text-gray-500">
-        {products === null
-          ? 'Manage what shoppers see in the app'
-          : `${activeCount} of ${products.length} shown in the app`}
+        Manage what shoppers see in the app
       </p>
 
       <Card
@@ -120,13 +113,16 @@ function ProductsPage({ onSignOut }) {
         </p>
       )}
 
+      <SearchBox list={list} label="Search name or category" />
       <Card className="overflow-x-auto">
         {products === null ? (
           <p className="p-5 text-sm text-gray-500">
             {error ? 'Products could not be loaded' : 'Loading…'}
           </p>
         ) : products.length === 0 ? (
-          <p className="p-5 text-sm text-gray-500">No products yet</p>
+          <p className="p-5 text-sm text-gray-500">
+            {list.search ? 'Nothing matches your search' : 'No products yet'}
+          </p>
         ) : (
           <table className="w-full text-left text-sm">
             <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
@@ -134,31 +130,17 @@ function ProductsPage({ onSignOut }) {
                 <th className="px-5 py-3">Name</th>
                 <th className="px-5 py-3">Category</th>
                 <th className="px-5 py-3">Unit</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Actions</th>
+                                <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {products.map((product) => (
                 <tr key={product.id} className="hover:bg-green-50/50">
-                  <td
-                    className={`px-5 py-3 font-medium ${product.isActive ? '' : 'text-gray-400'}`}
-                  >
+                  <td className="px-5 py-3 font-medium">
                     {product.name}
                   </td>
                   <td className="px-5 py-3">{product.category}</td>
                   <td className="px-5 py-3">{product.unit}</td>
-                  <td className="px-5 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                        product.isActive
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-500'
-                      }`}
-                    >
-                      {product.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
                   <td className="space-x-2 px-5 py-2 text-right whitespace-nowrap">
                     <button
                       className="btn btn-secondary py-1.5"
@@ -168,11 +150,11 @@ function ProductsPage({ onSignOut }) {
                       Edit
                     </button>
                     <button
-                      className={`btn btn-secondary py-1.5 ${product.isActive ? 'text-red-700' : 'text-green-700'}`}
-                      onClick={() => setActive(product, !product.isActive)}
+                      className="btn btn-secondary py-1.5 text-red-700"
+                      onClick={() => remove(product)}
                       disabled={busy}
                     >
-                      {product.isActive ? 'Deactivate' : 'Activate'}
+                      Deactivate
                     </button>
                   </td>
                 </tr>
@@ -181,6 +163,7 @@ function ProductsPage({ onSignOut }) {
           </table>
         )}
       </Card>
+      <Pager list={list} />
     </>
   )
 }

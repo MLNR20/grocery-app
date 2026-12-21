@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import Card from './Card.jsx'
+import { Pager, SearchBox } from './ListControls.jsx'
+import { usePagedList } from './usePagedList.js'
 
 function UsersPage({ admin, onSignOut }) {
-  const [users, setUsers] = useState(null)
   const [roles, setRoles] = useState([])
   // Roles picked but not saved yet: { userId: roleId }
   const [picked, setPicked] = useState({})
@@ -19,20 +20,19 @@ function UsersPage({ admin, onSignOut }) {
     [onSignOut],
   )
 
-  const load = useCallback(
-    () =>
-      Promise.all([api.get('/users'), api.get('/roles')]).then(
-        ([userList, roleList]) => {
-          setUsers(userList.data)
-          setRoles(roleList.data)
-        },
-      ),
+  const list = usePagedList('/users', fail)
+  const users = list.items
+
+  const { reload } = list
+  const loadRoles = useCallback(
+    () => api.get('/roles').then((res) => setRoles(res.data)),
     [],
   )
+  const load = () => Promise.all([reload(), loadRoles()])
 
   useEffect(() => {
-    load().catch(fail)
-  }, [load, fail])
+    loadRoles().catch(fail)
+  }, [loadRoles, fail])
 
   function forget(userId) {
     setPicked((current) => {
@@ -72,10 +72,15 @@ function UsersPage({ admin, onSignOut }) {
         </p>
       )}
 
+      <SearchBox list={list} label="Search name or email" />
       <Card className="overflow-x-auto">
         {users === null ? (
           <p className="p-5 text-sm text-gray-500">
             {error ? 'Users could not be loaded' : 'Loading…'}
+          </p>
+        ) : users.length === 0 ? (
+          <p className="p-5 text-sm text-gray-500">
+            Nothing matches your search
           </p>
         ) : (
           <table className="w-full text-left text-sm">
@@ -83,8 +88,7 @@ function UsersPage({ admin, onSignOut }) {
               <tr>
                 <th className="px-5 py-3">Name</th>
                 <th className="px-5 py-3">Email</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Role</th>
+                                <th className="px-5 py-3">Role</th>
                 <th className="px-5 py-3" />
               </tr>
             </thead>
@@ -99,17 +103,6 @@ function UsersPage({ admin, onSignOut }) {
                       {isMe && <span className="text-gray-400"> (you)</span>}
                     </td>
                     <td className="px-5 py-3">{user.email}</td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          user.isActive
-                            ? 'bg-green-100 text-green-800'
-                            : 'bg-gray-100 text-gray-500'
-                        }`}
-                      >
-                        {user.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
                     <td className="px-5 py-2">
                       <select
                         className="input py-1.5 text-sm"
@@ -154,6 +147,7 @@ function UsersPage({ admin, onSignOut }) {
           </table>
         )}
       </Card>
+      <Pager list={list} />
     </>
   )
 }

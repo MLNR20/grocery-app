@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
+import { Pager, SearchBox } from './ListControls.jsx'
+import { usePagedList } from './usePagedList.js'
 
 const PATH = '/admin/groceries'
 const ITEM_FIELDS = [
@@ -20,7 +22,6 @@ const ITEM_FIELDS = [
 ]
 
 function GroceriesPage({ onSignOut }) {
-  const [items, setItems] = useState(null)
   const [owners, setOwners] = useState([])
   const [editing, setEditing] = useState(null)
   const [error, setError] = useState('')
@@ -35,20 +36,19 @@ function GroceriesPage({ onSignOut }) {
     [onSignOut],
   )
 
-  const load = useCallback(
-    () =>
-      Promise.all([api.get(PATH), api.get(`${PATH}/owners`)]).then(
-        ([itemList, ownerList]) => {
-          setItems(itemList.data)
-          setOwners(ownerList.data)
-        },
-      ),
+  const list = usePagedList(PATH, fail)
+  const items = list.items
+
+  const { reload } = list
+  const loadOwners = useCallback(
+    () => api.get(`${PATH}/owners`).then((res) => setOwners(res.data)),
     [],
   )
+  const load = () => Promise.all([reload(), loadOwners()])
 
   useEffect(() => {
-    load().catch(fail)
-  }, [load, fail])
+    loadOwners().catch(fail)
+  }, [loadOwners, fail])
 
   // Runs a change, then reloads. Returns whether the change was saved.
   async function save(change) {
@@ -109,6 +109,7 @@ function GroceriesPage({ onSignOut }) {
       await (editing
         ? api.put(`${PATH}/${editing.id}`, values)
         : api.post(PATH, { ...values, userId: Number(values.userId) }))
+      if (!editing) list.showFirst()
       stopEdit()
       await load().catch(fail)
     } finally {
@@ -116,23 +117,18 @@ function GroceriesPage({ onSignOut }) {
     }
   }
 
-  function setActive(item, isActive) {
-    return save(() =>
-      isActive
-        ? api.put(`${PATH}/${item.id}`, { ...item, isActive })
-        : api.delete(`${PATH}/${item.id}`),
-    )
+  function remove(item) {
+    return save(async () => {
+      await api.delete(`${PATH}/${item.id}`)
+      if (editing?.id === item.id) stopEdit()
+    })
   }
-
-  const activeCount = items?.filter((i) => i.isActive).length ?? 0
 
   return (
     <>
       <h1 className="text-2xl font-semibold">Groceries</h1>
       <p className="mb-5 text-sm text-gray-500">
-        {items === null
-          ? "Manage everyone's grocery lists"
-          : `${activeCount} of ${items.length} on someone's list`}
+        Manage everyone&apos;s grocery lists
       </p>
 
       <Card
@@ -164,13 +160,16 @@ function GroceriesPage({ onSignOut }) {
         </p>
       )}
 
+      <SearchBox list={list} label="Search item name" />
       <Card className="overflow-x-auto">
         {items === null ? (
           <p className="p-5 text-sm text-gray-500">
             {error ? 'Groceries could not be loaded' : 'Loading…'}
           </p>
         ) : items.length === 0 ? (
-          <p className="p-5 text-sm text-gray-500">No grocery items yet</p>
+          <p className="p-5 text-sm text-gray-500">
+            {list.search ? 'Nothing matches your search' : 'No grocery items yet'}
+          </p>
         ) : (
           <table className="w-full text-left text-sm">
             <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
@@ -179,32 +178,18 @@ function GroceriesPage({ onSignOut }) {
                 <th className="px-5 py-3">Owner</th>
                 <th className="px-5 py-3">Quantity</th>
                 <th className="px-5 py-3">Bought</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Actions</th>
+                                <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {items.map((item) => (
                 <tr key={item.id} className="hover:bg-green-50/50">
-                  <td
-                    className={`px-5 py-3 font-medium ${item.isActive ? '' : 'text-gray-400'}`}
-                  >
+                  <td className="px-5 py-3 font-medium">
                     {item.name}
                   </td>
                   <td className="px-5 py-3">{ownerName(item.userId)}</td>
                   <td className="px-5 py-3">{item.quantity}</td>
                   <td className="px-5 py-3">{item.isBought ? 'Yes' : 'No'}</td>
-                  <td className="px-5 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                        item.isActive
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-500'
-                      }`}
-                    >
-                      {item.isActive ? 'Active' : 'Deleted'}
-                    </span>
-                  </td>
                   <td className="space-x-2 px-5 py-2 text-right whitespace-nowrap">
                     <button
                       className="btn btn-secondary py-1.5"
@@ -214,11 +199,11 @@ function GroceriesPage({ onSignOut }) {
                       Edit
                     </button>
                     <button
-                      className={`btn btn-secondary py-1.5 ${item.isActive ? 'text-red-700' : 'text-green-700'}`}
-                      onClick={() => setActive(item, !item.isActive)}
+                      className="btn btn-secondary py-1.5 text-red-700"
+                      onClick={() => remove(item)}
                       disabled={busy}
                     >
-                      {item.isActive ? 'Delete' : 'Restore'}
+                      Delete
                     </button>
                   </td>
                 </tr>
@@ -227,6 +212,7 @@ function GroceriesPage({ onSignOut }) {
           </table>
         )}
       </Card>
+      <Pager list={list} />
     </>
   )
 }

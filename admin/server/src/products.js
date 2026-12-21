@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { requireAuth } from './auth.js';
 import { requirePermission } from './middleware/requirePermission.js';
 import { productRepository } from './repositories/productRepository.js';
+import { pageHandler } from './services/paginationService.js';
 
 export const productRouter = Router();
 
@@ -53,6 +54,13 @@ productRouter.param('id', (req, res, next, value) => {
 productRouter.get('/', async (_req, res) => {
   res.json(await productRepository.findAll({ isActive: true }));
 });
+
+// One page of active products for the admin site, newest first.
+productRouter.get(
+  '/page',
+  staffOnly,
+  pageHandler(productRepository, { descending: true }),
+);
 
 productRouter.get('/all', staffOnly, async (_req, res) => {
   res.json(await productRepository.findAll());

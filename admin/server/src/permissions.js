@@ -5,6 +5,7 @@ import { ROLES } from './entities/role.js';
 import { permissionRepository } from './repositories/permissionRepository.js';
 import { roleRepository } from './repositories/roleRepository.js';
 import { GUID } from './roles.js';
+import { pageHandler } from './services/paginationService.js';
 
 // Mounted for admins only: whoever edits permissions can grant themselves any.
 export const permissionRouter = Router();
@@ -47,6 +48,15 @@ permissionRouter.param('id', async (req, res, next, value) => {
 permissionRouter.get('/', async (_req, res) => {
   res.json(await permissionRepository.findAll());
 });
+
+// One page of active permissions, newest first. Must come before /:id.
+permissionRouter.get(
+  '/page',
+  pageHandler(permissionRepository, {
+    orderBy: 'dateCreated',
+    descending: true,
+  }),
+);
 
 permissionRouter.get('/:id', (req, res) => res.json(req.permission));
 
