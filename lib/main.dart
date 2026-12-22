@@ -13,9 +13,11 @@ import 'views/account_view.dart';
 import 'views/addresses_view.dart';
 import 'views/app_routes.dart';
 import 'views/app_theme.dart';
+import 'views/history_view.dart';
 import 'views/notifications_view.dart';
 import 'views/products_view.dart';
 import 'views/register_view.dart';
+import 'views/settings_view.dart';
 import 'views/startup_gate.dart';
 
 void main() {
@@ -69,6 +71,8 @@ class MyApp extends StatelessWidget {
         AppRoutes.account: (_) => const AccountView(),
         AppRoutes.register: (_) => const RegisterView(),
         AppRoutes.notifications: (_) => const NotificationsView(),
+        AppRoutes.settings: (_) => const SettingsView(),
+        AppRoutes.history: (_) => const HistoryView(),
       },
     );
   }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../app_routes.dart';
 import '../app_theme.dart';
+import 'app_footer.dart';
 import 'app_navbar.dart';
 import 'app_sidebar.dart';
 
@@ -15,12 +16,16 @@ class AppScaffold extends StatelessWidget {
     required this.body,
     this.actions = const [],
     this.floatingActionButton,
+    this.showFooter = false,
   });
 
   final String title;
   final Widget body;
   final List<Widget> actions;
   final Widget? floatingActionButton;
+
+  /// Adds the Grocery, Settings and History bar along the bottom.
+  final bool showFooter;
 
   static const _menu = [
     SidebarItem(
@@ -50,6 +55,20 @@ class AppScaffold extends StatelessWidget {
     ),
   ];
 
+  static const _footer = [
+    FooterItem(
+      label: 'Grocery',
+      icon: Icons.shopping_cart,
+      route: AppRoutes.home,
+    ),
+    FooterItem(
+      label: 'Settings',
+      icon: Icons.settings,
+      route: AppRoutes.settings,
+    ),
+    FooterItem(label: 'History', icon: Icons.history, route: AppRoutes.history),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthViewModel>().user;
@@ -71,6 +90,14 @@ class AppScaffold extends StatelessWidget {
       ),
       body: Padding(padding: screenPadding, child: body),
       floatingActionButton: floatingActionButton,
+      bottomNavigationBar:
+          showFooter
+              ? AppFooter(
+                items: _footer,
+                selectedRoute: ModalRoute.of(context)?.settings.name,
+                onSelected: (route) => AppRoutes.open(context, route),
+              )
+              : null,
     );
   }
 }

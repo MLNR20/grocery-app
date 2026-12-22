@@ -180,6 +180,52 @@ void main() {
     expect(find.byTooltip('Add item'), findsOneWidget);
   });
 
+  testWidgets('searches the grocery list', (tester) async {
+    service.items.add(const GroceryItem(id: 2, name: 'Bread'));
+    await viewModel.loadItems();
+    await launch(tester);
+    expect(find.text('Milk'), findsOneWidget);
+    expect(find.text('Bread'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'bre');
+    await tester.pump();
+    expect(find.text('Bread'), findsOneWidget);
+    expect(find.text('Milk'), findsNothing);
+  });
+
+  testWidgets('the footer opens settings and history', (tester) async {
+    service.items.add(
+      const GroceryItem(id: 2, name: 'Bread', quantity: 3, isBought: true),
+    );
+    await viewModel.loadItems();
+    await launch(tester);
+    // The list is the first screen, with the footer under it.
+    expect(find.byTooltip('Add item'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+
+    await tester.tap(find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('History'),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Bread'), findsOneWidget);
+    expect(find.text('Milk'), findsNothing);
+
+    await tester.tap(find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('Settings'),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Delivery addresses'), findsOneWidget);
+
+    await tester.tap(find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('Grocery'),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Add item'), findsOneWidget);
+  });
+
   testWidgets('adds a product to the grocery list', (tester) async {
     await launch(tester);
     await openProducts(tester);

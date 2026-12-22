@@ -7,6 +7,8 @@ class AppRoutes {
   static const account = '/account';
   static const register = '/register';
   static const notifications = '/notifications';
+  static const settings = '/settings';
+  static const history = '/history';
 
   /// Opens a top-level screen. Back always returns to the home screen.
   static void open(BuildContext context, String route) {

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/grocery_item.dart';
 import '../viewmodels/grocery_viewmodel.dart';
 import 'app_routes.dart';
 import 'components/app_scaffold.dart';
+import 'components/searchable_list_view.dart';
 import 'widgets/add_item_dialog.dart';
 import 'widgets/grocery_tile.dart';
 
@@ -28,6 +30,7 @@ class GroceryListView extends StatelessWidget {
     if (!viewModel.isSignedIn) {
       return AppScaffold(
         title: 'Grocery List',
+        showFooter: true,
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -47,6 +50,7 @@ class GroceryListView extends StatelessWidget {
 
     return AppScaffold(
       title: 'Grocery List',
+      showFooter: true,
       actions: [
         Tooltip(
           message: viewModel.isLive ? 'Live updates on' : 'Live updates off',
@@ -71,9 +75,23 @@ class GroceryListView extends StatelessWidget {
               ],
             ),
           Expanded(
-            child: RefreshIndicator(
+            child: SearchableListView<GroceryItem>(
+              items: viewModel.items,
+              searchText: (item) => item.name,
+              searchHint: 'Search your list',
+              // "No items yet" would mislead while loading or after an error.
+              emptyMessage:
+                  viewModel.isLoading || viewModel.error != null
+                      ? null
+                      : 'No items yet',
               onRefresh: viewModel.refresh,
-              child: _buildList(viewModel),
+              itemBuilder:
+                  (context, item) => GroceryTile(
+                    key: ValueKey(item.id),
+                    item: item,
+                    onToggle: () => viewModel.toggleBought(item),
+                    onDelete: () => viewModel.deleteItem(item),
+                  ),
             ),
           ),
         ],
@@ -83,38 +101,6 @@ class GroceryListView extends StatelessWidget {
         tooltip: 'Add item',
         child: const Icon(Icons.add),
       ),
-    );
-  }
-
-  Widget _buildList(GroceryViewModel viewModel) {
-    final items = viewModel.items;
-
-    if (items.isEmpty) {
-      // Still scrollable, so pull-to-refresh works on an empty list.
-      return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          if (!viewModel.isLoading && viewModel.error == null)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: Text('No items yet')),
-            ),
-        ],
-      );
-    }
-
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        final item = items[index];
-        return GroceryTile(
-          key: ValueKey(item.id),
-          item: item,
-          onToggle: () => viewModel.toggleBought(item),
-          onDelete: () => viewModel.deleteItem(item),
-        );
-      },
     );
   }
 }
