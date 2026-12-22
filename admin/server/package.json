@@ -6,6 +6,7 @@
     "start": "node --env-file=.env src/index.js",
     "dev": "node --watch --env-file=.env src/index.js",
     "db:init": "node --env-file=.env scripts/init-db.js",
+    "db:seed-groceries": "node --env-file=.env scripts/seed-groceries.js",
     "create-admin": "node --env-file=.env scripts/create-admin.js"
   },
   "keywords": [],
