@@ -1,19 +1,36 @@
 import { useState } from 'react'
-import { Bell, ShoppingCart, User } from 'lucide-react'
+import { Bell, Menu, ShoppingCart, User } from 'lucide-react'
 
 /** Drop-down box under the navbar's right edge. */
 const panel =
   'inset-auto top-14 right-2 w-64 rounded-xl border border-gray-200 bg-white p-4 text-gray-800 shadow-lg'
 
+const COLLAPSED_KEY = 'adminSidebarCollapsed'
+
+// Whether the menu sits beside the page (wide screens) or slides over it.
+const isWide = () => window.matchMedia('(min-width: 768px)').matches
+
 /**
- * Navbar across the top with the app name, bell and profile icons, menu on
- * the left, page content on the right. On narrow screens the menu is hidden
- * behind a button in the navbar.
+ * Navbar across the top with a hamburger button, the app name, bell and
+ * profile icons, menu on the left, page content on the right. The hamburger
+ * collapses the menu to give the page the full width; on narrow screens it
+ * opens and closes the menu over the page instead. The choice is remembered.
  *
  * items: [{ id, label, Icon }], where Icon is a Lucide icon.
  */
 function AdminLayout({ admin, items, current, onSelect, onSignOut, children }) {
+  // Narrow screens: is the menu open over the page?
   const [open, setOpen] = useState(false)
+  // Wide screens: is the menu folded away?
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem(COLLAPSED_KEY) === 'true',
+  )
+
+  function toggleMenu() {
+    if (!isWide()) return setOpen(!open)
+    localStorage.setItem(COLLAPSED_KEY, String(!collapsed))
+    setCollapsed(!collapsed)
+  }
 
   function select(id) {
     setOpen(false)
@@ -24,11 +41,15 @@ function AdminLayout({ admin, items, current, onSelect, onSignOut, children }) {
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-gray-200 bg-white px-4">
         <button
-          className="btn btn-secondary py-1.5 md:hidden"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
+          className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100"
+          onClick={toggleMenu}
+          aria-label="Toggle menu"
+          aria-controls="admin-menu"
+          // Open on a narrow screen, or not folded away on a wide one.
+          aria-expanded={open || !collapsed}
+          title="Toggle menu"
         >
-          Menu
+          <Menu className="size-6" aria-hidden="true" />
         </button>
         <p className="flex items-center gap-2 text-base font-semibold whitespace-nowrap sm:text-lg">
           <ShoppingCart className="size-5 text-green-700" aria-hidden="true" />
@@ -84,7 +105,8 @@ function AdminLayout({ admin, items, current, onSelect, onSignOut, children }) {
         )}
 
         <aside
-          className={`${open ? 'block' : 'hidden'} fixed top-14 bottom-0 left-0 z-20 w-64 shrink-0 overflow-y-auto border-r border-gray-200 bg-white md:sticky md:top-14 md:block md:h-[calc(100vh-3.5rem)]`}
+          id="admin-menu"
+          className={`${open ? 'block' : 'hidden'} ${collapsed ? 'md:hidden' : 'md:block'} fixed top-14 bottom-0 left-0 z-20 w-64 shrink-0 overflow-y-auto border-r border-gray-200 bg-white md:sticky md:top-14 md:h-[calc(100vh-3.5rem)]`}
         >
           <nav className="space-y-1 p-3">
             {items.map((item) => (
