@@ -17,6 +17,7 @@ import 'views/history_view.dart';
 import 'views/notifications_view.dart';
 import 'views/products_view.dart';
 import 'views/register_view.dart';
+import 'views/reset_password_view.dart';
 import 'views/settings_view.dart';
 import 'views/startup_gate.dart';
 
@@ -70,6 +71,7 @@ class MyApp extends StatelessWidget {
         AppRoutes.addresses: (_) => const AddressesView(),
         AppRoutes.account: (_) => const AccountView(),
         AppRoutes.register: (_) => const RegisterView(),
+        AppRoutes.resetPassword: (_) => const ResetPasswordView(),
         AppRoutes.notifications: (_) => const NotificationsView(),
         AppRoutes.settings: (_) => const SettingsView(),
         AppRoutes.history: (_) => const HistoryView(),

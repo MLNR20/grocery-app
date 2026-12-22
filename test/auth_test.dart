@@ -12,6 +12,7 @@ import 'package:grocery_app/viewmodels/auth_viewmodel.dart';
 import 'package:grocery_app/views/account_view.dart';
 import 'package:grocery_app/views/app_routes.dart';
 import 'package:grocery_app/views/register_view.dart';
+import 'package:grocery_app/views/reset_password_view.dart';
 
 const _stamps = {
   'dateCreated': '2026-01-02T03:04:05.000Z',
@@ -125,5 +126,107 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Wrong email or password'), findsOneWidget);
+  });
+
+  test('reads the token from a pasted reset link or a bare code', () {
+    String token(String input) => AuthViewModel.resetTokenFrom(input);
+    expect(token('http://localhost:5174/#reset=abc123'), 'abc123');
+    expect(token('  see http://x/#reset=abc123&x=1 thanks'), 'abc123');
+    expect(token(' abc123 '), 'abc123');
+  });
+
+  testWidgets('chooses a new password from a reset link', (tester) async {
+    Map<String, dynamic>? sent;
+    final client = MockClient((request) async {
+      expect(request.url.path.endsWith('/reset-password'), isTrue);
+      sent = jsonDecode(request.body) as Map<String, dynamic>;
+      return http.Response('', 204);
+    });
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AuthViewModel(
+          AuthService(client: client, store: MemoryTokenStore()),
+        ),
+        child: MaterialApp(
+          // A Scaffold, which is where the snackbar shows once it is popped.
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ResetPasswordView()),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    // Nothing is sent while the form is wrong.
+    await tester.enterText(find.byKey(const Key('password')), 'short');
+    await tester.enterText(find.byKey(const Key('confirmPassword')), 'other');
+    await tester.tap(find.text('Change password'));
+    await tester.pumpAndSettle();
+    expect(find.text('Required'), findsOneWidget);
+    expect(find.text('Use 8 to 72 characters'), findsOneWidget);
+    expect(find.text('Does not match'), findsOneWidget);
+    expect(sent, isNull);
+
+    await tester.enterText(
+      find.byKey(const Key('link')),
+      'http://localhost:5174/#reset=tok-1',
+    );
+    await tester.enterText(find.byKey(const Key('password')), 'new-pass-123');
+    await tester.enterText(
+      find.byKey(const Key('confirmPassword')),
+      'new-pass-123',
+    );
+    await tester.tap(find.text('Change password'));
+    await tester.pumpAndSettle();
+
+    expect(sent, {'token': 'tok-1', 'password': 'new-pass-123'});
+    expect(find.byType(ResetPasswordView), findsNothing);
+    expect(
+      find.text('Password changed. Sign in with your new password'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('shows why a reset link was refused and stays open', (
+    tester,
+  ) async {
+    final client = MockClient(
+      (_) async => http.Response(
+        '{"error":"That reset link is invalid or has expired"}',
+        400,
+      ),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AuthViewModel(
+          AuthService(client: client, store: MemoryTokenStore()),
+        ),
+        child: const MaterialApp(home: ResetPasswordView()),
+      ),
+    );
+
+    await tester.enterText(find.byKey(const Key('link')), 'old-token');
+    await tester.enterText(find.byKey(const Key('password')), 'new-pass-123');
+    await tester.enterText(
+      find.byKey(const Key('confirmPassword')),
+      'new-pass-123',
+    );
+    await tester.tap(find.text('Change password'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('That reset link is invalid or has expired'),
+      findsOneWidget,
+    );
+    expect(find.byType(ResetPasswordView), findsOneWidget);
   });
 }

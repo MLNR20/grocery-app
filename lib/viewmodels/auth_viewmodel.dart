@@ -54,6 +54,28 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
+  /// The token in what was pasted: the whole reset link, or just the code.
+  static String resetTokenFrom(String input) {
+    final text = input.trim();
+    final at = text.lastIndexOf('reset=');
+    if (at < 0) return text;
+    return text.substring(at + 'reset='.length).split(RegExp(r'[&\s]')).first;
+  }
+
+  /// Sets a new password from a reset link. Returns the problem, or null when
+  /// it worked.
+  Future<String?> resetPassword(String link, String password) async {
+    try {
+      await _service.resetPassword(resetTokenFrom(link), password);
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (e) {
+      debugPrint('Password reset failed: $e');
+      return 'Cannot reach the server';
+    }
+  }
+
   /// Resumes the saved session when the app starts.
   Future<void> restore() async {
     _isRestoring = true;

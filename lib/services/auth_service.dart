@@ -54,6 +54,18 @@ class AuthService {
     _decode(await _post('forgot-password', {'email': email}));
   }
 
+  /// Sets a new password with the token from a reset link. The server ends
+  /// every session, so the user signs in again afterwards.
+  Future<void> resetPassword(String token, String password) async {
+    final response = await _post('reset-password', {
+      'token': token,
+      'password': password,
+    });
+    // Success has no body, so only a failure is read.
+    if (response.statusCode >= 200 && response.statusCode < 300) return;
+    _decode(response);
+  }
+
   /// The user from the last session, or null if there is none to resume.
   Future<User?> restore() async {
     if (await _store.read() == null) return null;

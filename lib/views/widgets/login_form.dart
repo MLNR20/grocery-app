@@ -61,6 +61,16 @@ class LoginForm extends StatelessWidget {
               child: const Text('Forgot password?'),
             ),
             TextButton(
+              onPressed:
+                  auth.isBusy
+                      ? null
+                      : () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.resetPassword,
+                      ),
+              child: const Text('Have a reset link?'),
+            ),
+            TextButton(
               onPressed: auth.isBusy ? null : () => _openRegister(context),
               child: const Text("Don't have an account? Sign up"),
             ),

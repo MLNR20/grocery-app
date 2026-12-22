@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -23,13 +21,6 @@ class RegisterView extends StatelessWidget {
       password: values['password']!,
     );
     if (context.mounted && auth.user != null) Navigator.pop(context);
-  }
-
-  static String? _newPassword(String? value) {
-    final password = value ?? '';
-    return password.length < 8 || utf8.encode(password).length > 72
-        ? 'Use 8 to 72 characters'
-        : null;
   }
 
   @override
@@ -62,7 +53,7 @@ class RegisterView extends StatelessWidget {
               name: 'password',
               label: 'Password',
               obscure: true,
-              validator: _newPassword,
+              validator: AppFormField.newPassword,
             ),
             const AppFormField(
               name: 'confirmPassword',
