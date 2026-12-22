@@ -1,15 +1,29 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
 import { Pager, SearchBox } from './ListControls.jsx'
 import { usePagedList } from './usePagedList.js'
 
-const FIELDS = [
-  ['name', 'Name'],
-  ['category', 'Category'],
-  ['unit', 'Unit'],
-].map(([name, label]) => ({ name, label, required: true, maxLength: 100 }))
+/** The form's fields, with a drop-down of the categories to file it under. */
+function productFields(categories, editing) {
+  const options = categories.map((c) => ({ value: c.id, label: c.name }))
+  // A product keeps showing its category even if that one is gone from the list.
+  if (editing?.categoryId && !options.some((o) => o.value === editing.categoryId)) {
+    options.push({ value: editing.categoryId, label: editing.category })
+  }
+  return [
+    { name: 'name', label: 'Name', required: true, maxLength: 100 },
+    {
+      name: 'categoryId',
+      label: 'Category',
+      type: 'select',
+      required: true,
+      options: [{ value: '', label: 'Choose a category' }, ...options],
+    },
+    { name: 'unit', label: 'Unit', required: true, maxLength: 100 },
+  ]
+}
 
 function ProductsPage({ onSignOut }) {
   const [editing, setEditing] = useState(null)
@@ -24,6 +38,14 @@ function ProductsPage({ onSignOut }) {
     },
     [onSignOut],
   )
+
+  const [categories, setCategories] = useState([])
+  useEffect(() => {
+    api
+      .get('/categories')
+      .then((res) => setCategories(res.data))
+      .catch(fail)
+  }, [fail])
 
   const list = usePagedList('/products', fail)
   const products = list.items
@@ -94,7 +116,7 @@ function ProductsPage({ onSignOut }) {
       >
         <FormBuilder
           key={editing?.id ?? 'new'}
-          fields={FIELDS}
+          fields={productFields(categories, editing)}
           initialValues={editing}
           onSubmit={submit}
           submitLabel={editing ? 'Save changes' : 'Add product'}

@@ -119,6 +119,40 @@ INSERT INTO products (name, category, unit) VALUES
   ('Ground Coffee', 'Pantry', '200 g')
 ON CONFLICT (name) DO NOTHING;
 
+-- What products are filed under. A name is unique among active categories, so
+-- a deactivated one's name can be used again.
+CREATE TABLE IF NOT EXISTS categories (
+  id           SERIAL PRIMARY KEY,
+  name         TEXT NOT NULL,
+  description  TEXT NOT NULL DEFAULT '',
+  date_created TIMESTAMPTZ NOT NULL DEFAULT now(),
+  date_updated TIMESTAMPTZ NOT NULL DEFAULT now(),
+  is_active    BOOLEAN NOT NULL DEFAULT true
+);
+CREATE UNIQUE INDEX IF NOT EXISTS categories_one_active_name
+  ON categories (lower(name)) WHERE is_active;
+
+-- An empty table starts as the categories products already name in text.
+INSERT INTO categories (name)
+SELECT DISTINCT ON (lower(category)) category FROM products
+WHERE NOT EXISTS (SELECT 1 FROM categories)
+ORDER BY lower(category), category
+ON CONFLICT DO NOTHING;
+
+-- Each product points at its category. The category text stays beside it, kept
+-- in step by the API, so the app's product list reads the same as before. It is
+-- nullable here so this can run on products made before categories existed.
+ALTER TABLE products
+  ADD COLUMN IF NOT EXISTS category_id INTEGER REFERENCES categories (id);
+CREATE INDEX IF NOT EXISTS products_category_id ON products (category_id);
+
+-- Links any product not yet linked to the category its text names.
+UPDATE products SET category_id = c.id, category = c.name
+FROM categories c
+WHERE products.category_id IS NULL
+  AND c.is_active
+  AND lower(c.name) = lower(products.category);
+
 -- Where a user wants orders delivered. The map pin is optional.
 CREATE TABLE IF NOT EXISTS addresses (
   id           SERIAL PRIMARY KEY,
@@ -169,3 +203,24 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 );
 CREATE INDEX IF NOT EXISTS password_reset_tokens_user_id
   ON password_reset_tokens (user_id);
+
+-- Who changed what. Written by the audit log middleware, never edited.
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id           SERIAL PRIMARY KEY,
+  user_id      INTEGER REFERENCES users (id) ON DELETE SET NULL,
+  action       TEXT NOT NULL,
+  method       TEXT NOT NULL,
+  resource     TEXT NOT NULL,
+  entity_id    TEXT,
+  path         TEXT NOT NULL,
+  status_code  INTEGER NOT NULL,
+  fields       TEXT[] NOT NULL DEFAULT '{}',
+  ip           TEXT,
+  user_agent   TEXT,
+  duration_ms  INTEGER NOT NULL,
+  date_created TIMESTAMPTZ NOT NULL DEFAULT now(),
+  date_updated TIMESTAMPTZ NOT NULL DEFAULT now(),
+  is_active    BOOLEAN NOT NULL DEFAULT true
+);
+CREATE INDEX IF NOT EXISTS audit_logs_user_id ON audit_logs (user_id);
+CREATE INDEX IF NOT EXISTS audit_logs_record ON audit_logs (resource, entity_id);

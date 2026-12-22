@@ -1,4 +1,5 @@
 import { groceryRepository } from '../repositories/groceryRepository.js';
+import { writeUnique } from './writeUnique.js';
 
 // A product is on a user's list once: only one active item per name, ignoring
 // case. Deleted items do not count, so the name can be added again.
@@ -15,24 +16,17 @@ export async function hasActiveDuplicate({ userId, name, id }) {
 
 /**
  * Runs `write` and sends the item it returns, unless that would leave the
- * owner with two active items of the same name.
+ * owner with two active items of the same name. The groceries_one_active_name
+ * index catches two requests at once.
  *
  * item: what is being saved. Leave out `id` for a new item.
  */
-export async function writeUniqueGrocery(res, status, item, write) {
-  const refuse = () => res.status(409).json({ error: DUPLICATE, field: 'name' });
-  // An inactive item cannot clash with anything.
-  if (item.isActive !== false && (await hasActiveDuplicate(item))) {
-    return refuse();
-  }
-  try {
-    const written = await write();
-    if (!written) return res.status(404).json({ error: 'Not found' });
-    res.status(status).json(written);
-  } catch (err) {
-    // 23505: two requests at once both passed the check above, and the
-    // groceries_one_active_name index stopped the second.
-    if (err.code !== '23505') throw err;
-    refuse();
-  }
+export function writeUniqueGrocery(res, status, item, write) {
+  return writeUnique(res, status, {
+    message: DUPLICATE,
+    write,
+    // An inactive item cannot clash with anything.
+    isDuplicate: async () =>
+      item.isActive !== false && (await hasActiveDuplicate(item)),
+  });
 }

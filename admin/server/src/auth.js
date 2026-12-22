@@ -25,11 +25,15 @@ export const requireRole = (name) => (req, res, next) => {
 };
 
 authRouter.post('/register', async (req, res) => {
-  res.status(201).json(await authService.register(req.body ?? {}));
+  const session = await authService.register(req.body ?? {});
+  res.locals.auditUserId = session.user.id;
+  res.status(201).json(session);
 });
 
 authRouter.post('/login', async (req, res) => {
-  res.json(await authService.login(req.body ?? {}));
+  const session = await authService.login(req.body ?? {});
+  res.locals.auditUserId = session.user.id;
+  res.json(session);
 });
 
 authRouter.post('/refresh', async (req, res) => {

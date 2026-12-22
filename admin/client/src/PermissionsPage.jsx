@@ -6,7 +6,7 @@ import { Pager, SearchBox } from './ListControls.jsx'
 import { usePagedList } from './usePagedList.js'
 
 // Mirrors the server: what can be granted, and which roles cannot be.
-const RESOURCES = ['groceries', 'products', 'roles', 'users']
+const RESOURCES = ['categories', 'groceries', 'products', 'roles', 'users']
 const FLAGS = [
   ['canRead', 'Read'],
   ['canWrite', 'Write'],

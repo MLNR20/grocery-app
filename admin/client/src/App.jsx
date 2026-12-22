@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { KeyRound, Package, Shield, ShoppingCart, Users } from 'lucide-react'
+import {
+  KeyRound,
+  Package,
+  ScrollText,
+  Shield,
+  ShoppingCart,
+  Tags,
+  Users,
+} from 'lucide-react'
 import { api, errorMessage, logout, tokens } from './api.js'
 import AdminLayout from './AdminLayout.jsx'
+import AuditLogPage from './AuditLogPage.jsx'
+import CategoriesPage from './CategoriesPage.jsx'
 import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
 import GroceriesPage from './GroceriesPage.jsx'
@@ -36,10 +46,12 @@ const readResetToken = () =>
 // Add an entry here for each new admin page.
 const PAGES = [
   { id: 'products', label: 'Products', Icon: Package, Page: ProductsPage },
+  { id: 'categories', label: 'Categories', Icon: Tags, Page: CategoriesPage },
   { id: 'groceries', label: 'Groceries', Icon: ShoppingCart, Page: GroceriesPage },
   { id: 'users', label: 'Users', Icon: Users, Page: UsersPage },
   { id: 'roles', label: 'Roles', Icon: KeyRound, Page: RolesPage },
   { id: 'permissions', label: 'Permissions', Icon: Shield, Page: PermissionsPage },
+  { id: 'audit', label: 'Audit log', Icon: ScrollText, Page: AuditLogPage },
 ]
 
 function App() {

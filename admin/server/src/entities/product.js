@@ -7,6 +7,7 @@ export class Product extends BaseEntity {
     ...BaseEntity.fields,
     name: 'name',
     category: 'category',
+    categoryId: 'category_id',
     unit: 'unit',
   };
 }
