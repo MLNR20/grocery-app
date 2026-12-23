@@ -4,9 +4,15 @@ import { api } from './api.js'
 /**
  * One page at a time of a list the server pages and searches, from
  * GET `${path}/page`. `items` is null until the first page arrives.
+ *
+ * `initial` may set the starting { limit, sort, dir }.
  */
-export function usePagedList(path, onError) {
-  const [query, setQuery] = useState({ page: 1, search: '' })
+export function usePagedList(path, onError, initial) {
+  const [query, setQuery] = useState(() => ({
+    page: 1,
+    search: '',
+    ...initial,
+  }))
   const [result, setResult] = useState(null)
   // What to ask for next, up to date before the next render.
   const wanted = useRef(query)
@@ -40,10 +46,20 @@ export function usePagedList(path, onError) {
     totalPages: result?.totalPages ?? 0,
     page: query.page,
     search: query.search,
+    limit: query.limit ?? 10,
+    sort: query.sort,
+    dir: query.dir,
     setPage: (page) => ask({ ...wanted.current, page }),
-    setSearch: (search) => ask({ page: 1, search }),
+    setSearch: (search) => ask({ ...wanted.current, page: 1, search }),
+    setLimit: (limit) => ask({ ...wanted.current, page: 1, limit }),
+    /** Sorts by a column, A to Z first; the same column again reverses it. */
+    toggleSort: (sort) => {
+      const now = wanted.current
+      const dir = now.sort === sort && now.dir === 'asc' ? 'desc' : 'asc'
+      ask({ ...now, page: 1, sort, dir })
+    },
     /** Back to the first page with no search, where new records appear. */
-    showFirst: () => ask({ page: 1, search: '' }),
+    showFirst: () => ask({ ...wanted.current, page: 1, search: '' }),
     reload,
   }
 }

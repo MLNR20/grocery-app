@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { api, errorMessage } from './api.js'
-import Card from './Card.jsx'
+import DataTable from './DataTable.jsx'
 import FormBuilder from './FormBuilder.jsx'
-import { Pager, SearchBox } from './ListControls.jsx'
+import Modal from './Modal.jsx'
 import { usePagedList } from './usePagedList.js'
 
 const FIELDS = [
@@ -10,8 +10,23 @@ const FIELDS = [
   { name: 'description', label: 'Description', maxLength: 255 },
 ]
 
+const COLUMNS = [
+  { key: 'name', label: 'Name', sortable: true, className: 'font-medium' },
+  {
+    key: 'description',
+    label: 'Description',
+    sortable: true,
+    className: 'text-gray-500',
+    render: (category) => category.description || '—',
+  },
+]
+
+// The order the list starts in.
+const BY_NAME = { sort: 'name', dir: 'asc' }
+
 function CategoriesPage({ onSignOut }) {
-  const [editing, setEditing] = useState(null)
+  // Which modal is open: null, or { category } where a null category adds one.
+  const [modal, setModal] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -24,59 +39,45 @@ function CategoriesPage({ onSignOut }) {
     [onSignOut],
   )
 
-  const list = usePagedList('/categories', fail)
-  const categories = list.items
+  const list = usePagedList('/categories', fail, BY_NAME)
+  const editing = modal?.category
 
-  const load = list.reload
-
-  // Runs a change, then reloads. Returns whether the change was saved.
-  async function save(change) {
-    setBusy(true)
+  function open(category) {
     setError('')
-    try {
-      await change()
-    } catch (err) {
-      fail(err)
-      setBusy(false)
-      return false
-    }
-    await load().catch(fail)
-    setBusy(false)
-    return true
+    setModal({ category })
   }
 
-  function startEdit(category) {
-    setEditing(category)
-    setError('')
+  // Stays open while saving, so a refusal has somewhere to be shown.
+  function close() {
+    if (!busy) setModal(null)
   }
 
-  function stopEdit() {
-    setEditing(null)
-    setError('')
-  }
-
-  // A refused save throws, and the form shows why.
+  // A refused save throws, and the form in the modal shows why.
   async function submit(values) {
     setBusy(true)
-    setError('')
     try {
       await (editing
         ? api.put(`/categories/${editing.id}`, values)
         : api.post('/categories', values))
+      setModal(null)
       if (!editing) list.showFirst()
-      stopEdit()
-      await load().catch(fail)
+      await list.reload().catch(fail)
     } finally {
       setBusy(false)
     }
   }
 
   // The server refuses while active products are still in the category.
-  function remove(category) {
-    return save(async () => {
+  async function remove(category) {
+    setBusy(true)
+    setError('')
+    try {
       await api.delete(`/categories/${category.id}`)
-      if (editing?.id === category.id) stopEdit()
-    })
+      await list.reload()
+    } catch (err) {
+      fail(err)
+    }
+    setBusy(false)
   }
 
   return (
@@ -85,22 +86,6 @@ function CategoriesPage({ onSignOut }) {
       <p className="mb-5 text-sm text-gray-500">
         What products are filed under
       </p>
-
-      <Card
-        className="mb-6"
-        title={editing ? `Edit ${editing.name}` : 'Add a category'}
-      >
-        <FormBuilder
-          key={editing?.id ?? 'new'}
-          fields={FIELDS}
-          initialValues={editing}
-          onSubmit={submit}
-          submitLabel={editing ? 'Save changes' : 'Add category'}
-          onCancel={editing ? stopEdit : undefined}
-          onSignOut={onSignOut}
-          disabled={busy}
-        />
-      </Card>
 
       {error && (
         <p
@@ -111,55 +96,53 @@ function CategoriesPage({ onSignOut }) {
         </p>
       )}
 
-      <SearchBox list={list} label="Search name or description" />
-      <Card className="overflow-x-auto">
-        {categories === null ? (
-          <p className="p-5 text-sm text-gray-500">
-            {error ? 'Categories could not be loaded' : 'Loading…'}
-          </p>
-        ) : categories.length === 0 ? (
-          <p className="p-5 text-sm text-gray-500">
-            {list.search ? 'Nothing matches your search' : 'No categories yet'}
-          </p>
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
-              <tr>
-                <th className="px-5 py-3">Name</th>
-                <th className="px-5 py-3">Description</th>
-                <th className="px-5 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {categories.map((category) => (
-                <tr key={category.id} className="hover:bg-green-50/50">
-                  <td className="px-5 py-3 font-medium">{category.name}</td>
-                  <td className="px-5 py-3 text-gray-500">
-                    {category.description || '—'}
-                  </td>
-                  <td className="space-x-2 px-5 py-2 text-right whitespace-nowrap">
-                    <button
-                      className="btn btn-secondary py-1.5"
-                      onClick={() => startEdit(category)}
-                      disabled={busy}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="btn btn-secondary py-1.5 text-red-700"
-                      onClick={() => remove(category)}
-                      disabled={busy}
-                    >
-                      Deactivate
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <DataTable
+        list={list}
+        columns={COLUMNS}
+        searchLabel="Search name or description"
+        addLabel="Add category"
+        onAdd={() => open(null)}
+        emptyMessage="No categories yet"
+        failed={Boolean(error)}
+        actions={(category) => (
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary py-1.5"
+              onClick={() => open(category)}
+              disabled={busy}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary py-1.5 text-red-700"
+              onClick={() => remove(category)}
+              disabled={busy}
+            >
+              Deactivate
+            </button>
+          </>
         )}
-      </Card>
-      <Pager list={list} />
+      />
+
+      {modal && (
+        <Modal
+          title={editing ? `Edit ${editing.name}` : 'Add a category'}
+          onClose={close}
+        >
+          <FormBuilder
+            layout="column"
+            fields={FIELDS}
+            initialValues={editing}
+            onSubmit={submit}
+            submitLabel={editing ? 'Save changes' : 'Add category'}
+            busyLabel="Saving…"
+            onCancel={close}
+            onSignOut={onSignOut}
+          />
+        </Modal>
+      )}
     </>
   )
 }

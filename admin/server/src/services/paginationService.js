@@ -49,10 +49,14 @@ export async function paginate(
 }
 
 /**
- * A GET handler for ?page=&limit=&search=. Only those three are taken from the
- * request; `order` is { orderBy, descending }.
+ * A GET handler for ?page=&limit=&search=&sort=&dir=. Nothing else is taken
+ * from the request; `order` is the { orderBy, descending } used without a sort.
+ * Only searchable fields can be sorted by, so a password hash never can.
  */
 export const pageHandler = (repository, order) => async (req, res) => {
-  const { page, limit, search } = req.query;
-  res.json(await paginate(repository, { page, limit, search, ...order }));
+  const { page, limit, search, sort, dir } = req.query;
+  const chosen = repository.Entity.searchable?.includes(sort)
+    ? { orderBy: sort, descending: dir === 'desc' }
+    : order;
+  res.json(await paginate(repository, { page, limit, search, ...chosen }));
 };

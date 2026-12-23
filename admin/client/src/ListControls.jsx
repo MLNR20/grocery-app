@@ -1,11 +1,11 @@
 // The search box above a paged table and the page buttons below it. Both take
 // the list that usePagedList returns.
 
-export function SearchBox({ list, label }) {
+export function SearchBox({ list, label, className = 'mb-3 w-full sm:max-w-xs' }) {
   return (
     <input
       type="search"
-      className="input mb-3 w-full sm:max-w-xs"
+      className={`input ${className}`}
       value={list.search}
       onChange={(e) => list.setSearch(e.target.value)}
       placeholder={label}
