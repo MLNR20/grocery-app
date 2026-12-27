@@ -10,6 +10,7 @@ class AppRoutes {
   static const notifications = '/notifications';
   static const settings = '/settings';
   static const history = '/history';
+  static const auditLog = '/audit-log';
 
   /// Opens a top-level screen. Back always returns to the home screen.
   static void open(BuildContext context, String route) {

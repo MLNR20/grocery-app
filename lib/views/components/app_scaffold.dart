@@ -55,6 +55,13 @@ class AppScaffold extends StatelessWidget {
     ),
   ];
 
+  /// Added to the menu for admins.
+  static const _auditLog = SidebarItem(
+    label: 'Audit log',
+    icon: Icons.receipt_long,
+    route: AppRoutes.auditLog,
+  );
+
   static const _footer = [
     FooterItem(
       label: 'Grocery',
@@ -84,7 +91,7 @@ class AppScaffold extends StatelessWidget {
       drawer: AppSidebar(
         title: user?.fullName ?? 'Grocery App',
         subtitle: user?.email ?? 'Not signed in',
-        items: _menu,
+        items: [..._menu, if (user?.role.isAdmin ?? false) _auditLog],
         selectedRoute: ModalRoute.of(context)?.settings.name,
         onSelected: (route) => AppRoutes.open(context, route),
       ),

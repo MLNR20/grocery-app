@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'services/address_service.dart';
+import 'services/audit_log_service.dart';
 import 'services/auth_service.dart';
 import 'services/grocery_hub_service.dart';
 import 'services/grocery_service.dart';
@@ -13,6 +14,7 @@ import 'views/account_view.dart';
 import 'views/addresses_view.dart';
 import 'views/app_routes.dart';
 import 'views/app_theme.dart';
+import 'views/audit_log_view.dart';
 import 'views/history_view.dart';
 import 'views/notifications_view.dart';
 import 'views/products_view.dart';
@@ -30,6 +32,10 @@ void main() {
       providers: [
         Provider(
           create: (_) => ProductService(),
+          dispose: (_, service) => service.dispose(),
+        ),
+        Provider(
+          create: (_) => AuditLogService(authService),
           dispose: (_, service) => service.dispose(),
         ),
         ChangeNotifierProvider(
@@ -75,6 +81,7 @@ class MyApp extends StatelessWidget {
         AppRoutes.notifications: (_) => const NotificationsView(),
         AppRoutes.settings: (_) => const SettingsView(),
         AppRoutes.history: (_) => const HistoryView(),
+        AppRoutes.auditLog: (_) => const AuditLogView(),
       },
     );
   }

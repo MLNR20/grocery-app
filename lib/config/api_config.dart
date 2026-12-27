@@ -16,6 +16,9 @@ import 'package:flutter/foundation.dart';
 ///   GET, POST /api/addresses; PUT, DELETE /api/addresses/{id}
 ///   GET /api/addresses/lookup?lat=&lng=   the address at a map pin
 ///
+/// The audit log, for admins (read only):
+///   GET /api/admin/audit-logs/page?page=&limit=&search=
+///
 /// Item: { "id": 1, "name": "Milk", "quantity": 2, "isBought": false }
 ///
 /// Live updates would use a SignalR hub at /hubs/grocery that sends
@@ -35,5 +38,6 @@ class ApiConfig {
   static const String productsUrl = '$baseUrl/api/products';
   static const String groceriesUrl = '$baseUrl/api/groceries';
   static const String addressesUrl = '$baseUrl/api/addresses';
+  static const String auditLogsUrl = '$baseUrl/api/admin/audit-logs';
   static const String groceryHubUrl = '$baseUrl/hubs/grocery';
 }
