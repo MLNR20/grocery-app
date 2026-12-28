@@ -16,6 +16,15 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
+/// A reset link the server has accepted. Only [AuthService] can make one, so
+/// holding it shows the email verification happened.
+class VerifiedReset {
+  const VerifiedReset._(this.email, this.token);
+
+  final String email;
+  final String token;
+}
+
 /// Talks to the admin server and looks after the access and refresh tokens.
 class AuthService {
   AuthService({http.Client? client, TokenStore? store})
@@ -31,8 +40,10 @@ class AuthService {
 
   static const _timeout = Duration(seconds: 15);
 
-  Future<User> login(String email, String password) {
-    return _startSession('login', {'email': email, 'password': password});
+  /// Accounts are named by their email address, so that is the [username].
+  /// Throws an [AuthException] when the server refuses them.
+  Future<User> login(String username, String password) {
+    return _startSession('login', {'email': username, 'password': password});
   }
 
   Future<User> register({
@@ -49,9 +60,15 @@ class AuthService {
     });
   }
 
-  /// Asks for a reset link. Succeeds whether or not the email has an account.
-  Future<void> forgotPassword(String email) async {
+  /// Emails a reset link. Succeeds whether or not the email has an account.
+  Future<void> sendPasswordResetVerification(String email) async {
     _decode(await _post('forgot-password', {'email': email}));
+  }
+
+  /// Checks the token from a reset link, without using it up.
+  Future<VerifiedReset> verifyPasswordReset(String token) async {
+    final data = _decode(await _post('verify-reset-token', {'token': token}));
+    return VerifiedReset._(data['email'] as String, token);
   }
 
   /// Sets a new password with the token from a reset link. The server ends

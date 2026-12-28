@@ -143,6 +143,20 @@ export const authService = {
     await sendPasswordReset(user.email, resetLink(token));
   },
 
+  /**
+   * Tells whose password a reset link changes, without using the link up.
+   */
+  async verifyResetToken(token) {
+    const invalid = new AuthError(400, 'That reset link is invalid or has expired');
+    if (typeof token !== 'string' || !token) throw invalid;
+    const userId = await passwordResetRepository.findUsableUserId(
+      hashToken(token),
+    );
+    const user = userId === null ? null : await loadUser(userId);
+    if (!isUsable(user)) throw invalid;
+    return { email: user.email };
+  },
+
   /** Sets a new password from a reset link, and ends every session. */
   async resetPassword({ token, password }) {
     // Checked first, so a password that is refused does not use up the link.

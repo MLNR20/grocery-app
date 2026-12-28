@@ -9,6 +9,16 @@ export class TokenRepository extends EntityRepository {
     return this.findOneBy('tokenHash', tokenHash);
   }
 
+  /** The user id of a usable token, or null. Leaves the token unused. */
+  async findUsableUserId(tokenHash) {
+    const { rows } = await this.db.query(
+      `SELECT user_id AS "userId" FROM ${this.table}
+       WHERE token_hash = $1 AND is_active AND expires_at > now()`,
+      [tokenHash],
+    );
+    return rows[0]?.userId ?? null;
+  }
+
   /**
    * Marks a usable token as used and returns its user id, or null.
    * One statement, so two requests cannot both use the same token.

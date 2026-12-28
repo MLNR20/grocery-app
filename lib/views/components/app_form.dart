@@ -13,6 +13,7 @@ class AppFormField {
     this.matches,
     this.controller,
     this.maxLines = 1,
+    this.helperText,
   });
 
   /// Key of this value in the map passed to [AppForm.onSubmit].
@@ -31,11 +32,21 @@ class AppFormField {
   final TextEditingController? controller;
   final int maxLines;
 
+  /// A hint shown under the field.
+  final String? helperText;
+
   static String? required(String? value) =>
       (value ?? '').trim().isEmpty ? 'Required' : null;
 
+  /// For passwords, where spaces count.
+  static String? notEmpty(String? value) =>
+      (value ?? '').isEmpty ? 'Required' : null;
+
+  static final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+
+  /// The server's rule for an email address.
   static String? email(String? value) =>
-      (value ?? '').contains('@') ? null : 'Enter an email';
+      _email.hasMatch((value ?? '').trim()) ? null : 'Enter an email';
 
   /// The server's rule for a new password: 8 characters, and at most 72 bytes.
   static String? newPassword(String? value) {
@@ -77,6 +88,9 @@ class _AppFormState extends State<AppForm> {
   // Kept by name, so values survive when the set of fields changes.
   final _controllers = <String, TextEditingController>{};
 
+  /// Names of the password fields being shown as plain text.
+  final _revealed = <String>{};
+
   TextEditingController _controller(AppFormField field) {
     final external = field.controller;
     if (external != null) return external;
@@ -101,6 +115,24 @@ class _AppFormState extends State<AppForm> {
     });
   }
 
+  Widget _visibilityToggle(AppFormField field) {
+    final shown = _revealed.contains(field.name);
+    // Skipped by Tab and the keyboard's Next, which go to the next field.
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      descendantsAreTraversable: false,
+      child: IconButton(
+        tooltip: shown ? 'Hide password' : 'Show password',
+        icon: Icon(shown ? Icons.visibility_off : Icons.visibility),
+        onPressed:
+            () => setState(() {
+              shown ? _revealed.remove(field.name) : _revealed.add(field.name);
+            }),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Form(
@@ -113,12 +145,17 @@ class _AppFormState extends State<AppForm> {
             TextFormField(
               key: Key(field.name),
               controller: _controller(field),
-              obscureText: field.obscure,
+              obscureText: field.obscure && !_revealed.contains(field.name),
               minLines: 1,
               maxLines: field.maxLines,
               autocorrect: !field.obscure,
+              enableSuggestions: !field.obscure,
               keyboardType: field.keyboardType,
-              decoration: InputDecoration(labelText: field.label),
+              decoration: InputDecoration(
+                labelText: field.label,
+                helperText: field.helperText,
+                suffixIcon: field.obscure ? _visibilityToggle(field) : null,
+              ),
               validator: (value) {
                 final error = field.validator?.call(value);
                 if (error != null || field.matches == null) return error;
@@ -141,7 +178,13 @@ class _AppFormState extends State<AppForm> {
             ),
           FilledButton(
             onPressed: widget.isBusy ? null : _submit,
-            child: Text(widget.submitLabel),
+            child:
+                widget.isBusy
+                    ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                    : Text(widget.submitLabel),
           ),
           if (widget.footer != null) widget.footer!,
         ],

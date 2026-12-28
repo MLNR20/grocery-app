@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 /// Where the backend (admin/server) lives, and what the app expects of it.
 ///
 /// Accounts: POST /api/auth/register, /login, /refresh, /logout; GET /me
+///   Password reset: POST /api/auth/forgot-password, /verify-reset-token,
+///   /reset-password
 ///
 /// Products (no sign-in needed): GET /api/products
 ///

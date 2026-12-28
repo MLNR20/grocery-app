@@ -4,29 +4,16 @@ import 'package:provider/provider.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../app_routes.dart';
 import '../components/app_form.dart';
-import 'forgot_password_dialog.dart';
 
-/// Sign-in form with a link to the register screen.
+/// Sign-in form with links to the forgot password and register screens.
 class LoginForm extends StatelessWidget {
   const LoginForm({super.key});
 
-  Future<void> _openRegister(BuildContext context) async {
+  Future<void> _open(BuildContext context, String route) async {
     final auth = context.read<AuthViewModel>()..clearError();
-    await Navigator.pushNamed(context, AppRoutes.register);
-    // Don't carry a sign-up error back to this form.
+    await Navigator.pushNamed(context, route);
+    // Don't carry an error from that screen back to this form.
     auth.clearError();
-  }
-
-  Future<void> _forgotPassword(BuildContext context) async {
-    final auth = context.read<AuthViewModel>();
-    final messenger = ScaffoldMessenger.of(context);
-    final email = await showDialog<String>(
-      context: context,
-      builder: (_) => const ForgotPasswordDialog(),
-    );
-    if (email == null) return;
-    final message = await auth.forgotPassword(email);
-    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -35,43 +22,38 @@ class LoginForm extends StatelessWidget {
 
     return SingleChildScrollView(
       child: AppForm(
-        fields: [
+        fields: const [
           AppFormField(
-            name: 'email',
-            label: 'Email',
+            name: 'username',
+            label: 'Username',
+            helperText: 'The email you signed up with',
             keyboardType: TextInputType.emailAddress,
-            validator: AppFormField.email,
+            validator: AppFormField.required,
           ),
-          const AppFormField(
+          AppFormField(
             name: 'password',
             label: 'Password',
             obscure: true,
-            validator: AppFormField.required,
+            validator: AppFormField.notEmpty,
           ),
         ],
         submitLabel: 'Sign in',
         onSubmit:
-            (values) => auth.login(values['email']!, values['password']!),
+            (values) => auth.login(values['username']!, values['password']!),
         isBusy: auth.isBusy,
         error: auth.error,
         footer: Column(
           children: [
             TextButton(
-              onPressed: auth.isBusy ? null : () => _forgotPassword(context),
+              onPressed:
+                  auth.isBusy
+                      ? null
+                      : () => _open(context, AppRoutes.forgotPassword),
               child: const Text('Forgot password?'),
             ),
             TextButton(
               onPressed:
-                  auth.isBusy
-                      ? null
-                      : () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.resetPassword,
-                      ),
-              child: const Text('Have a reset link?'),
-            ),
-            TextButton(
-              onPressed: auth.isBusy ? null : () => _openRegister(context),
+                  auth.isBusy ? null : () => _open(context, AppRoutes.register),
               child: const Text("Don't have an account? Sign up"),
             ),
           ],

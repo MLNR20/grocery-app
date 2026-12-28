@@ -51,6 +51,11 @@ authRouter.post('/forgot-password', async (req, res) => {
   res.json({ message: 'If that email has an account, a reset link was sent' });
 });
 
+// Checks a reset link before the app asks for the new password.
+authRouter.post('/verify-reset-token', async (req, res) => {
+  res.json(await authService.verifyResetToken(req.body?.token));
+});
+
 authRouter.post('/reset-password', async (req, res) => {
   await authService.resetPassword(req.body ?? {});
   res.status(204).end();

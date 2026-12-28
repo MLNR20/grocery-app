@@ -21,8 +21,8 @@ class AuthViewModel extends ChangeNotifier {
   String? get error => _error;
   bool get isRestoring => _isRestoring;
 
-  Future<void> login(String email, String password) {
-    return _signIn(() => _service.login(email.trim(), password));
+  Future<void> login(String username, String password) {
+    return _signIn(() => _service.login(username.trim(), password));
   }
 
   Future<void> register({
@@ -41,17 +41,21 @@ class AuthViewModel extends ChangeNotifier {
     );
   }
 
-  /// Asks for a password reset link. Returns what to tell the user.
-  Future<String> forgotPassword(String email) async {
-    try {
-      await _service.forgotPassword(email.trim());
-      return 'If that email has an account, a reset link was sent';
-    } on AuthException catch (e) {
-      return e.message;
-    } catch (e) {
-      debugPrint('Password reset request failed: $e');
-      return 'Cannot reach the server';
-    }
+  /// Emails a reset link. Returns the problem, or null when the request was
+  /// accepted.
+  Future<String?> sendPasswordResetVerification(String email) {
+    return _attempt(() => _service.sendPasswordResetVerification(email.trim()));
+  }
+
+  /// Checks a pasted reset link. Returns the verified reset, or the problem.
+  Future<({VerifiedReset? reset, String? error})> verifyPasswordReset(
+    String link,
+  ) async {
+    VerifiedReset? reset;
+    final error = await _attempt(() async {
+      reset = await _service.verifyPasswordReset(resetTokenFrom(link));
+    });
+    return (reset: reset, error: error);
   }
 
   /// The token in what was pasted: the whole reset link, or just the code.
@@ -62,18 +66,9 @@ class AuthViewModel extends ChangeNotifier {
     return text.substring(at + 'reset='.length).split(RegExp(r'[&\s]')).first;
   }
 
-  /// Sets a new password from a reset link. Returns the problem, or null when
-  /// it worked.
-  Future<String?> resetPassword(String link, String password) async {
-    try {
-      await _service.resetPassword(resetTokenFrom(link), password);
-      return null;
-    } on AuthException catch (e) {
-      return e.message;
-    } catch (e) {
-      debugPrint('Password reset failed: $e');
-      return 'Cannot reach the server';
-    }
+  /// Sets the new password. Returns the problem, or null when it worked.
+  Future<String?> resetPassword(VerifiedReset reset, String password) {
+    return _attempt(() => _service.resetPassword(reset.token, password));
   }
 
   /// Resumes the saved session when the app starts.
@@ -104,6 +99,20 @@ class AuthViewModel extends ChangeNotifier {
     _user = null;
     _error = 'Please sign in again';
     notifyListeners();
+  }
+
+  /// Runs a request that leaves who is signed in alone. Returns the problem,
+  /// or null when it worked.
+  Future<String?> _attempt(Future<void> Function() request) async {
+    try {
+      await request();
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (e) {
+      debugPrint('Password reset request failed: $e');
+      return 'Cannot reach the server';
+    }
   }
 
   Future<void> _signIn(Future<User?> Function() request) async {

@@ -6,7 +6,8 @@ class AppRoutes {
   static const addresses = '/addresses';
   static const account = '/account';
   static const register = '/register';
-  static const resetPassword = '/reset-password';
+  static const forgotPassword = '/forgot-password';
+  static const changePassword = '/change-password';
   static const notifications = '/notifications';
   static const settings = '/settings';
   static const history = '/history';

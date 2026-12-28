@@ -15,11 +15,12 @@ import 'views/addresses_view.dart';
 import 'views/app_routes.dart';
 import 'views/app_theme.dart';
 import 'views/audit_log_view.dart';
+import 'views/change_password_view.dart';
+import 'views/forgot_password_view.dart';
 import 'views/history_view.dart';
 import 'views/notifications_view.dart';
 import 'views/products_view.dart';
 import 'views/register_view.dart';
-import 'views/reset_password_view.dart';
 import 'views/settings_view.dart';
 import 'views/startup_gate.dart';
 
@@ -49,13 +50,11 @@ void main() {
                 GroceryService(authService),
                 GroceryHubService(),
               ),
-          update:
-              (_, auth, groceries) => groceries!..setUser(auth.user?.id),
+          update: (_, auth, groceries) => groceries!..setUser(auth.user?.id),
         ),
         ChangeNotifierProxyProvider<AuthViewModel, AddressViewModel>(
           create: (_) => AddressViewModel(AddressService(authService)),
-          update:
-              (_, auth, addresses) => addresses!..setUser(auth.user?.id),
+          update: (_, auth, addresses) => addresses!..setUser(auth.user?.id),
         ),
       ],
       child: const MyApp(),
@@ -77,7 +76,8 @@ class MyApp extends StatelessWidget {
         AppRoutes.addresses: (_) => const AddressesView(),
         AppRoutes.account: (_) => const AccountView(),
         AppRoutes.register: (_) => const RegisterView(),
-        AppRoutes.resetPassword: (_) => const ResetPasswordView(),
+        AppRoutes.forgotPassword: (_) => const ForgotPasswordView(),
+        AppRoutes.changePassword: ChangePasswordView.fromRoute,
         AppRoutes.notifications: (_) => const NotificationsView(),
         AppRoutes.settings: (_) => const SettingsView(),
         AppRoutes.history: (_) => const HistoryView(),
