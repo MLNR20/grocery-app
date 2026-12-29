@@ -45,12 +45,13 @@ function fieldNames(body) {
 }
 
 /**
- * Skips successful token renewals: every signed-in app does one every few
- * minutes, which would bury the entries that matter. A refused one is still
- * kept, since it can mean a stolen token is being tried.
+ * Skips successful token renewals and page visits: every signed-in app does
+ * both all the time, which would bury the entries that matter. A refused one is
+ * still kept, since it can mean a stolen token is being tried.
  */
+const ROUTINE = ['auth/refresh', 'pages/visit'];
 const isRoutine = (entry) =>
-  entry.resource === 'auth/refresh' && entry.statusCode < 400;
+  ROUTINE.includes(entry.resource) && entry.statusCode < 400;
 
 /**
  * Records who made each request that changes data, once it has been answered.

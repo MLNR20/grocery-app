@@ -10,6 +10,7 @@ import { auditLogRouter } from './auditLogs.js';
 import { categoryRouter } from './categories.js';
 import { auditLog } from './middleware/auditLog.js';
 import { requirePermission } from './middleware/requirePermission.js';
+import { pageRouter } from './pages.js';
 import { permissionRouter } from './permissions.js';
 import { productRouter } from './products.js';
 import { roleRouter } from './roles.js';
@@ -27,6 +28,7 @@ app.use(express.json());
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRouter);
+app.use('/api/pages', pageRouter);
 app.use('/api/products', productRouter);
 app.use('/api/categories', categoryRouter);
 app.use('/api/groceries', requireAuth, groceryRouter);

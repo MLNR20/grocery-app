@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
+  FileText,
   KeyRound,
   Package,
   ScrollText,
@@ -15,11 +16,13 @@ import CategoriesPage from './CategoriesPage.jsx'
 import Card from './Card.jsx'
 import FormBuilder from './FormBuilder.jsx'
 import GroceriesPage from './GroceriesPage.jsx'
+import PagesPage from './PagesPage.jsx'
 import { ForgotPasswordForm, ResetPasswordForm } from './PasswordForms.jsx'
 import PermissionsPage from './PermissionsPage.jsx'
 import ProductsPage from './ProductsPage.jsx'
 import RolesPage from './RolesPage.jsx'
 import SignUpForm from './SignUpForm.jsx'
+import { usePageTracking } from './usePageTracking.js'
 import UsersPage from './UsersPage.jsx'
 
 const SIGN_IN_FIELDS = [
@@ -38,20 +41,29 @@ const HEADINGS = {
   forgot: 'Get a link to reset your password',
   reset: 'Choose a new password',
 }
+// How the screens before sign-in are recorded on the Pages screen.
+const SIGNED_OUT_PAGES = {
+  signIn: { name: 'sign-in', title: 'Sign in' },
+  signUp: { name: 'sign-up', title: 'Create account' },
+  forgot: { name: 'forgot-password', title: 'Forgot password' },
+  reset: { name: 'reset-password', title: 'Reset password' },
+}
 
 // A reset link looks like /#reset=TOKEN.
 const readResetToken = () =>
   new URLSearchParams(window.location.hash.slice(1)).get('reset')
 
-// Add an entry here for each new admin page.
+// Add an entry here for each new admin page. The menu lists them under their
+// group, so keep a group's entries together.
 const PAGES = [
-  { id: 'products', label: 'Products', Icon: Package, Page: ProductsPage },
-  { id: 'categories', label: 'Categories', Icon: Tags, Page: CategoriesPage },
-  { id: 'groceries', label: 'Groceries', Icon: ShoppingCart, Page: GroceriesPage },
-  { id: 'users', label: 'Users', Icon: Users, Page: UsersPage },
-  { id: 'roles', label: 'Roles', Icon: KeyRound, Page: RolesPage },
-  { id: 'permissions', label: 'Permissions', Icon: Shield, Page: PermissionsPage },
-  { id: 'audit', label: 'Audit log', Icon: ScrollText, Page: AuditLogPage },
+  { id: 'products', label: 'Products', Icon: Package, Page: ProductsPage, group: 'Catalog' },
+  { id: 'categories', label: 'Categories', Icon: Tags, Page: CategoriesPage, group: 'Catalog' },
+  { id: 'groceries', label: 'Groceries', Icon: ShoppingCart, Page: GroceriesPage, group: 'Catalog' },
+  { id: 'users', label: 'Users', Icon: Users, Page: UsersPage, group: 'Access' },
+  { id: 'roles', label: 'Roles', Icon: KeyRound, Page: RolesPage, group: 'Access' },
+  { id: 'permissions', label: 'Permissions', Icon: Shield, Page: PermissionsPage, group: 'Access' },
+  { id: 'pages', label: 'Pages', Icon: FileText, Page: PagesPage, group: 'System' },
+  { id: 'audit', label: 'Audit log', Icon: ScrollText, Page: AuditLogPage, group: 'System' },
 ]
 
 function App() {
@@ -113,8 +125,17 @@ function App() {
     setAdmin(null)
   }, [])
 
-  if (admin && view !== 'reset') {
-    const { Page } = PAGES.find((page) => page.id === current)
+  const signedIn = Boolean(admin) && view !== 'reset'
+  const page = PAGES.find((item) => item.id === current)
+  // Every screen is reported here, so one added to PAGES needs nothing more.
+  // The views in NOTICES are the sign-in screen with a message.
+  const shown = signedIn
+    ? { name: page.id, title: page.label }
+    : (SIGNED_OUT_PAGES[view] ?? SIGNED_OUT_PAGES.signIn)
+  usePageTracking(shown.name, shown.title)
+
+  if (signedIn) {
+    const { Page } = page
     return (
       <AdminLayout
         admin={admin}

@@ -16,7 +16,8 @@ const isWide = () => window.matchMedia('(min-width: 768px)').matches
  * collapses the menu to give the page the full width; on narrow screens it
  * opens and closes the menu over the page instead. The choice is remembered.
  *
- * items: [{ id, label, Icon }], where Icon is a Lucide icon.
+ * items: [{ id, label, Icon, group }], where Icon is a Lucide icon. Items with
+ *   the same group are listed together under it as a heading.
  */
 function AdminLayout({ admin, items, current, onSelect, onSignOut, children }) {
   // Narrow screens: is the menu open over the page?
@@ -25,6 +26,9 @@ function AdminLayout({ admin, items, current, onSelect, onSignOut, children }) {
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSED_KEY) === 'true',
   )
+
+  // In the order the groups first appear.
+  const groups = [...new Set(items.map((item) => item.group))]
 
   function toggleMenu() {
     if (!isWide()) return setOpen(!open)
@@ -108,21 +112,41 @@ function AdminLayout({ admin, items, current, onSelect, onSignOut, children }) {
           id="admin-menu"
           className={`${open ? 'block' : 'hidden'} ${collapsed ? 'md:hidden' : 'md:block'} fixed top-14 bottom-0 left-0 z-20 w-64 shrink-0 overflow-y-auto border-r border-gray-200 bg-white md:sticky md:top-14 md:h-[calc(100vh-3.5rem)]`}
         >
-          <nav className="space-y-1 p-3">
-            {items.map((item) => (
-              <button
-                key={item.id}
-                className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left font-medium ${
-                  item.id === current
-                    ? 'bg-green-100 text-green-800'
-                    : 'text-gray-600 hover:bg-gray-50'
-                }`}
-                aria-current={item.id === current ? 'page' : undefined}
-                onClick={() => select(item.id)}
+          <nav className="divide-y divide-gray-200 px-3 py-1">
+            {groups.map((group) => (
+              <div
+                key={group}
+                role="group"
+                aria-labelledby={`admin-menu-${group}`}
+                className="space-y-1 py-3"
               >
-                <item.Icon className="size-5 shrink-0" aria-hidden="true" />
-                {item.label}
-              </button>
+                <p
+                  id={`admin-menu-${group}`}
+                  className="px-3 text-xs font-semibold tracking-wide text-gray-400 uppercase"
+                >
+                  {group}
+                </p>
+                {items
+                  .filter((item) => item.group === group)
+                  .map((item) => (
+                    <button
+                      key={item.id}
+                      className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left font-medium ${
+                        item.id === current
+                          ? 'bg-green-100 text-green-800'
+                          : 'text-gray-600 hover:bg-gray-50'
+                      }`}
+                      aria-current={item.id === current ? 'page' : undefined}
+                      onClick={() => select(item.id)}
+                    >
+                      <item.Icon
+                        className="size-5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      {item.label}
+                    </button>
+                  ))}
+              </div>
             ))}
           </nav>
         </aside>

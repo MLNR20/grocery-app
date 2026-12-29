@@ -224,3 +224,13 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 CREATE INDEX IF NOT EXISTS audit_logs_user_id ON audit_logs (user_id);
 CREATE INDEX IF NOT EXISTS audit_logs_record ON audit_logs (resource, entity_id);
+
+-- Each screen the web app has shown, once. Written by the page middleware.
+CREATE TABLE IF NOT EXISTS pages (
+  id           SERIAL PRIMARY KEY,
+  name         TEXT NOT NULL UNIQUE,
+  title        TEXT NOT NULL,
+  date_created TIMESTAMPTZ NOT NULL DEFAULT now(),
+  date_updated TIMESTAMPTZ NOT NULL DEFAULT now(),
+  is_active    BOOLEAN NOT NULL DEFAULT true
+);
