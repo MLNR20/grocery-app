@@ -63,7 +63,7 @@ authRouter.post('/reset-password', async (req, res) => {
 
 authRouter.get('/me', requireAuth, (req, res) => res.json(req.user));
 
-// Needs delete on users. Deactivates rather than deletes.
+// Needs deactivate on users. Deactivates rather than deletes.
 authRouter.delete(
   '/users/:id',
   requireAuth,

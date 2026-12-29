@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import Card from './Card.jsx'
+import ExportPdfButton from './ExportPdfButton.jsx'
 import FormBuilder from './FormBuilder.jsx'
 import { Pager, SearchBox } from './ListControls.jsx'
 import { usePagedList } from './usePagedList.js'
+
+const PDF_COLUMNS = [
+  { label: 'Name', value: (product) => product.name },
+  { label: 'Category', value: (product) => product.category },
+  { label: 'Unit', value: (product) => product.unit },
+]
 
 /** The form's fields, with a drop-down of the categories to file it under. */
 function productFields(categories, editing) {
@@ -135,7 +142,17 @@ function ProductsPage({ onSignOut }) {
         </p>
       )}
 
-      <SearchBox list={list} label="Search name or category" />
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <SearchBox list={list} label="Search name or category" />
+        <ExportPdfButton
+          path="/products"
+          list={list}
+          title="Products"
+          columns={PDF_COLUMNS}
+          onError={fail}
+          className="mb-3"
+        />
+      </div>
       <Card className="overflow-x-auto">
         {products === null ? (
           <p className="p-5 text-sm text-gray-500">

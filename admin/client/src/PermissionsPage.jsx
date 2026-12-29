@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import Card from './Card.jsx'
+import ExportPdfButton from './ExportPdfButton.jsx'
 import FormBuilder from './FormBuilder.jsx'
 import { Pager, SearchBox } from './ListControls.jsx'
 import { usePagedList } from './usePagedList.js'
@@ -8,10 +9,12 @@ import { usePagedList } from './usePagedList.js'
 // Mirrors the server: what can be granted, and which roles cannot be.
 const RESOURCES = ['categories', 'groceries', 'products', 'roles', 'users']
 const FLAGS = [
-  ['canRead', 'Read'],
-  ['canWrite', 'Write'],
+  ['canRead', 'View'],
+  ['canWrite', 'Create'],
   ['canUpdate', 'Update'],
   ['canDelete', 'Delete'],
+  ['canDeactivate', 'Deactivate'],
+  ['canExportPdf', 'Export PDF'],
 ]
 const BUILT_IN = ['admin', 'customer']
 
@@ -20,6 +23,11 @@ const FLAG_FIELDS = FLAGS.map(([name, label]) => ({
   label,
   type: 'checkbox',
 }))
+
+const allowed = (permission) =>
+  FLAGS.filter(([key]) => permission[key])
+    .map(([, label]) => label)
+    .join(', ') || 'Nothing'
 
 function PermissionsPage({ onSignOut }) {
   const [roles, setRoles] = useState([])
@@ -69,6 +77,12 @@ function PermissionsPage({ onSignOut }) {
 
   const roleName = (id) => roles.find((r) => r.id === id)?.name ?? id
   const choices = roles.filter((r) => r.isActive && !BUILT_IN.includes(r.name))
+
+  const pdfColumns = [
+    { label: 'Role', value: (permission) => roleName(permission.roleId) },
+    { label: 'Resource', value: (permission) => permission.resource },
+    { label: 'Allowed', value: allowed },
+  ]
 
   // The role and resource are fixed once a permission exists.
   const fields = editing
@@ -132,6 +146,7 @@ function PermissionsPage({ onSignOut }) {
       <h1 className="text-2xl font-semibold">Permissions</h1>
       <p className="mb-5 text-sm text-gray-500">
         Choose what each staff role may do. Admins can already do everything.
+        Delete is not used yet: nothing is permanently deleted.
       </p>
 
       <Card
@@ -168,7 +183,17 @@ function PermissionsPage({ onSignOut }) {
         </p>
       )}
 
-      <SearchBox list={list} label="Search resource" />
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <SearchBox list={list} label="Search resource" />
+        <ExportPdfButton
+          path="/permissions"
+          list={list}
+          title="Permissions"
+          columns={pdfColumns}
+          onError={fail}
+          className="mb-3"
+        />
+      </div>
       <Card className="overflow-x-auto">
         {permissions === null ? (
           <p className="p-5 text-sm text-gray-500">
@@ -195,26 +220,28 @@ function PermissionsPage({ onSignOut }) {
                     {roleName(permission.roleId)}
                   </td>
                   <td className="px-5 py-3">{permission.resource}</td>
-                  <td className="px-5 py-3">
-                    {FLAGS.filter(([key]) => permission[key])
-                      .map(([, label]) => label)
-                      .join(', ') || 'Nothing'}
-                  </td>
+                  <td className="px-5 py-3">{allowed(permission)}</td>
                   <td className="space-x-2 px-5 py-2 text-right whitespace-nowrap">
-                    <button
-                      className="btn btn-secondary py-1.5"
-                      onClick={() => startEdit(permission)}
-                      disabled={busy}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="btn btn-secondary py-1.5 text-red-700"
-                      onClick={() => remove(permission)}
-                      disabled={busy}
-                    >
-                      Deactivate
-                    </button>
+                    {roleName(permission.roleId) === 'admin' ? (
+                      <span className="text-gray-400">Built in</span>
+                    ) : (
+                      <>
+                        <button
+                          className="btn btn-secondary py-1.5"
+                          onClick={() => startEdit(permission)}
+                          disabled={busy}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="btn btn-secondary py-1.5 text-red-700"
+                          onClick={() => remove(permission)}
+                          disabled={busy}
+                        >
+                          Deactivate
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

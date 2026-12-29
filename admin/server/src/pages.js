@@ -4,7 +4,10 @@ import { requireAuth, requireRole } from './auth.js';
 import { ROLES } from './entities/role.js';
 import { trackPage } from './middleware/trackPage.js';
 import { pageRepository } from './repositories/pageRepository.js';
-import { pageHandler } from './services/paginationService.js';
+import {
+  exportHandler,
+  pageHandler,
+} from './services/paginationService.js';
 
 export const pageRouter = Router();
 
@@ -18,6 +21,12 @@ pageRouter.get(
   '/page',
   adminOnly,
   pageHandler(pageRepository, { orderBy: 'name' }),
+);
+
+pageRouter.get(
+  '/export',
+  adminOnly,
+  exportHandler(pageRepository, { orderBy: 'name' }),
 );
 
 // Soft delete: the row stays, with isActive = false.

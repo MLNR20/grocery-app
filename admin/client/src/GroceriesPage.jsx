@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import Card from './Card.jsx'
+import ExportPdfButton from './ExportPdfButton.jsx'
 import FormBuilder from './FormBuilder.jsx'
 import { Pager, SearchBox } from './ListControls.jsx'
 import { usePagedList } from './usePagedList.js'
@@ -70,6 +71,13 @@ function GroceriesPage({ onSignOut }) {
     const owner = owners.find((o) => o.id === id)
     return owner ? `${owner.firstName} ${owner.lastName}` : `User ${id}`
   }
+
+  const pdfColumns = [
+    { label: 'Name', value: (item) => item.name },
+    { label: 'Owner', value: (item) => ownerName(item.userId) },
+    { label: 'Quantity', value: (item) => item.quantity },
+    { label: 'Bought', value: (item) => (item.isBought ? 'Yes' : 'No') },
+  ]
 
   // An item keeps its owner, so only a new one asks for it.
   const fields = editing
@@ -160,7 +168,17 @@ function GroceriesPage({ onSignOut }) {
         </p>
       )}
 
-      <SearchBox list={list} label="Search item name" />
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <SearchBox list={list} label="Search item name" />
+        <ExportPdfButton
+          path={PATH}
+          list={list}
+          title="Groceries"
+          columns={pdfColumns}
+          onError={fail}
+          className="mb-3"
+        />
+      </div>
       <Card className="overflow-x-auto">
         {items === null ? (
           <p className="p-5 text-sm text-gray-500">
@@ -203,7 +221,7 @@ function GroceriesPage({ onSignOut }) {
                       onClick={() => remove(item)}
                       disabled={busy}
                     >
-                      Delete
+                      Deactivate
                     </button>
                   </td>
                 </tr>

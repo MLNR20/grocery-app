@@ -1,9 +1,13 @@
 import { Router } from 'express';
 
 import { parseItem } from './groceries.js';
+import { requirePermission } from './middleware/requirePermission.js';
 import { groceryRepository } from './repositories/groceryRepository.js';
 import { userRepository } from './repositories/userRepository.js';
-import { pageHandler } from './services/paginationService.js';
+import {
+  exportHandler,
+  pageHandler,
+} from './services/paginationService.js';
 import { writeUniqueGrocery } from './validation/uniqueGrocery.js';
 
 // Everyone's items, for staff. Mounted behind the groceries permission.
@@ -29,6 +33,12 @@ groceryAdminRouter.get('/', async (_req, res) => {
 groceryAdminRouter.get(
   '/page',
   pageHandler(groceryRepository, { descending: true }),
+);
+
+groceryAdminRouter.get(
+  '/export',
+  requirePermission('groceries', 'canExportPdf'),
+  exportHandler(groceryRepository, { descending: true }),
 );
 
 // Who an item can belong to. Must come before /:id.

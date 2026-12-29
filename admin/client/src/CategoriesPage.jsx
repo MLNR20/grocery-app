@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import DataTable from './DataTable.jsx'
+import ExportPdfButton from './ExportPdfButton.jsx'
 import FormBuilder from './FormBuilder.jsx'
 import Modal from './Modal.jsx'
 import { usePagedList } from './usePagedList.js'
@@ -19,6 +20,11 @@ const COLUMNS = [
     className: 'text-gray-500',
     render: (category) => category.description || '—',
   },
+]
+
+const PDF_COLUMNS = [
+  { label: 'Name', value: (category) => category.name },
+  { label: 'Description', value: (category) => category.description },
 ]
 
 // The order the list starts in.
@@ -102,6 +108,15 @@ function CategoriesPage({ onSignOut }) {
         searchLabel="Search name or description"
         addLabel="Add category"
         onAdd={() => open(null)}
+        tools={
+          <ExportPdfButton
+            path="/categories"
+            list={list}
+            title="Categories"
+            columns={PDF_COLUMNS}
+            onError={fail}
+          />
+        }
         emptyMessage="No categories yet"
         failed={Boolean(error)}
         actions={(category) => (

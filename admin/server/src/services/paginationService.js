@@ -4,6 +4,7 @@
 export const DEFAULT_PAGE = 1;
 export const DEFAULT_LIMIT = 10;
 export const MAX_LIMIT = 100;
+export const MAX_EXPORT = 5000;
 
 /** A whole number from 1 up to `max`, or `fallback` for anything else. */
 function positive(value, fallback, max) {
@@ -48,15 +49,38 @@ export async function paginate(
   };
 }
 
+// Only searchable fields can be sorted by, so a password hash never can.
+const sorting = (repository, { sort, dir }, order) =>
+  repository.Entity.searchable?.includes(sort)
+    ? { orderBy: sort, descending: dir === 'desc' }
+    : order;
+
 /**
  * A GET handler for ?page=&limit=&search=&sort=&dir=. Nothing else is taken
  * from the request; `order` is the { orderBy, descending } used without a sort.
- * Only searchable fields can be sorted by, so a password hash never can.
  */
 export const pageHandler = (repository, order) => async (req, res) => {
-  const { page, limit, search, sort, dir } = req.query;
-  const chosen = repository.Entity.searchable?.includes(sort)
-    ? { orderBy: sort, descending: dir === 'desc' }
-    : order;
+  const { page, limit, search } = req.query;
+  const chosen = sorting(repository, req.query, order);
   res.json(await paginate(repository, { page, limit, search, ...chosen }));
+};
+
+/**
+ * Every active record matching ?search=, in ?sort=&dir= order, for an export:
+ * { items, total }. It stops at MAX_EXPORT items; total counts them all.
+ */
+export async function exportRows(repository, query, order) {
+  const { search } = query;
+  const { rows, total } = await repository.findPage({
+    scope: { isActive: true },
+    search: typeof search === 'string' ? search.trim() : '',
+    searchIn: repository.Entity.searchable ?? [],
+    limit: MAX_EXPORT,
+    ...sorting(repository, query, order),
+  });
+  return { items: rows, total };
+}
+
+export const exportHandler = (repository, order) => async (req, res) => {
+  res.json(await exportRows(repository, req.query, order));
 };

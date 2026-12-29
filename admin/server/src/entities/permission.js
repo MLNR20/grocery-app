@@ -12,7 +12,18 @@ export const RESOURCES = [
   'users',
 ];
 
-export const FLAGS = ['canRead', 'canWrite', 'canUpdate', 'canDelete'];
+/**
+ * Shown as View, Create, Update, Delete, Deactivate and Export PDF. Nothing is
+ * permanently deleted, so canDelete guards no request yet.
+ */
+export const FLAGS = [
+  'canRead',
+  'canWrite',
+  'canUpdate',
+  'canDelete',
+  'canDeactivate',
+  'canExportPdf',
+];
 
 /** What one role may do with one resource. */
 export class Permission extends BaseEntity {
@@ -26,5 +37,7 @@ export class Permission extends BaseEntity {
     canWrite: 'can_write',
     canUpdate: 'can_update',
     canDelete: 'can_delete',
+    canDeactivate: 'can_deactivate',
+    canExportPdf: 'can_export_pdf',
   };
 }

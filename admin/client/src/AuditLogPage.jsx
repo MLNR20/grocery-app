@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { errorMessage } from './api.js'
 import Card from './Card.jsx'
+import ExportPdfButton from './ExportPdfButton.jsx'
 import { Pager, SearchBox } from './ListControls.jsx'
 import { usePagedList } from './usePagedList.js'
 
@@ -13,6 +14,23 @@ const when = new Intl.DateTimeFormat(undefined, {
 // Refused and failed requests stand out.
 const resultColour = (status) =>
   status >= 400 ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-800'
+
+const PDF_COLUMNS = [
+  { label: 'When', value: (e) => when.format(new Date(e.dateCreated)) },
+  {
+    label: 'Who',
+    value: (e) => (e.user ? e.user.email : 'Not signed in'),
+  },
+  { label: 'Action', value: (e) => e.action },
+  { label: 'Method', value: (e) => e.method },
+  {
+    label: 'Record',
+    value: (e) => (e.entityId ? `${e.resource} #${e.entityId}` : e.resource),
+  },
+  { label: 'Fields', value: (e) => e.fields.join(', ') },
+  { label: 'Result', value: (e) => e.statusCode },
+  { label: 'IP', value: (e) => e.ip },
+]
 
 /** Read-only: every change made through the API, newest first. */
 function AuditLogPage({ onSignOut }) {
@@ -63,7 +81,17 @@ function AuditLogPage({ onSignOut }) {
         </p>
       )}
 
-      <SearchBox list={list} label="Search action, resource, record or IP" />
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <SearchBox list={list} label="Search action, resource, record or IP" />
+        <ExportPdfButton
+          path="/admin/audit-logs"
+          list={list}
+          title="Audit log"
+          columns={PDF_COLUMNS}
+          onError={fail}
+          className="mb-3"
+        />
+      </div>
       <Card className="overflow-x-auto">
         {entries === null ? (
           <p className="p-5 text-sm text-gray-500">

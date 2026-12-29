@@ -5,7 +5,10 @@ import { ROLES } from './entities/role.js';
 import { permissionRepository } from './repositories/permissionRepository.js';
 import { roleRepository } from './repositories/roleRepository.js';
 import { GUID } from './roles.js';
-import { pageHandler } from './services/paginationService.js';
+import {
+  exportHandler,
+  pageHandler,
+} from './services/paginationService.js';
 
 // Mounted for admins only: whoever edits permissions can grant themselves any.
 export const permissionRouter = Router();
@@ -58,6 +61,14 @@ permissionRouter.get(
   }),
 );
 
+permissionRouter.get(
+  '/export',
+  exportHandler(permissionRepository, {
+    orderBy: 'dateCreated',
+    descending: true,
+  }),
+);
+
 permissionRouter.get('/:id', (req, res) => res.json(req.permission));
 
 permissionRouter.post('/', async (req, res) => {
@@ -91,14 +102,23 @@ permissionRouter.post('/', async (req, res) => {
   }
 });
 
+/** The admin role's rows are seeded, and changing them would change nothing. */
+async function keepAdminRows(req, res, next) {
+  const role = await roleRepository.findById(req.permission.roleId);
+  if (role.name === ROLES.admin) {
+    return res.status(400).json({ error: refusal(role) });
+  }
+  next();
+}
+
 // The role and resource are fixed; only what is allowed can change.
-permissionRouter.put('/:id', async (req, res) => {
+permissionRouter.put('/:id', keepAdminRows, async (req, res) => {
   const { fields, error } = parseFlags(req.body);
   if (error) return res.status(400).json({ error });
   res.json(await permissionRepository.update(req.permission.id, fields));
 });
 
 // Soft delete: the row stays, with isActive = false.
-permissionRouter.delete('/:id', async (req, res) => {
+permissionRouter.delete('/:id', keepAdminRows, async (req, res) => {
   res.json(await permissionRepository.delete(req.permission.id));
 });

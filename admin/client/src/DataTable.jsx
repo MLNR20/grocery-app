@@ -24,6 +24,7 @@ function SortIcon({ direction }) {
  * columns: [{ key, label, sortable, className, render(row) }]; without render
  *   the cell shows row[key]. A sortable key must be one the server searches.
  * actions(row): buttons for the last column.
+ * tools: anything else for the toolbar, such as an export button.
  * failed: the list could not be loaded.
  */
 function DataTable({
@@ -33,6 +34,7 @@ function DataTable({
   searchLabel = 'Search',
   addLabel,
   onAdd,
+  tools,
   emptyMessage = 'Nothing here yet',
   failed = false,
 }) {
@@ -69,6 +71,7 @@ function DataTable({
         </label>
         <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-3 sm:w-auto">
           <SearchBox list={list} label={searchLabel} className="w-full sm:w-64" />
+          {tools}
           {onAdd && (
             <button
               type="button"

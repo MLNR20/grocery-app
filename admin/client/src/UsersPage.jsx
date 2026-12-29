@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import Card from './Card.jsx'
+import ExportPdfButton from './ExportPdfButton.jsx'
 import { Pager, SearchBox } from './ListControls.jsx'
 import { usePagedList } from './usePagedList.js'
 
@@ -56,6 +57,15 @@ function UsersPage({ admin, onSignOut }) {
     setBusy(false)
   }
 
+  const pdfColumns = [
+    { label: 'Name', value: (user) => `${user.firstName} ${user.lastName}` },
+    { label: 'Email', value: (user) => user.email },
+    {
+      label: 'Role',
+      value: (user) => roles.find((r) => r.id === user.roleId)?.name,
+    },
+  ]
+
   return (
     <>
       <h1 className="text-2xl font-semibold">Users</h1>
@@ -72,7 +82,17 @@ function UsersPage({ admin, onSignOut }) {
         </p>
       )}
 
-      <SearchBox list={list} label="Search name or email" />
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <SearchBox list={list} label="Search name or email" />
+        <ExportPdfButton
+          path="/users"
+          list={list}
+          title="Users"
+          columns={pdfColumns}
+          onError={fail}
+          className="mb-3"
+        />
+      </div>
       <Card className="overflow-x-auto">
         {users === null ? (
           <p className="p-5 text-sm text-gray-500">

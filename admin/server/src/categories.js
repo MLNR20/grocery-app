@@ -4,7 +4,10 @@ import { requireAuth } from './auth.js';
 import { requirePermission } from './middleware/requirePermission.js';
 import { categoryRepository } from './repositories/categoryRepository.js';
 import { productRepository } from './repositories/productRepository.js';
-import { pageHandler } from './services/paginationService.js';
+import {
+  exportHandler,
+  pageHandler,
+} from './services/paginationService.js';
 import { writeUniqueCategory } from './validation/uniqueCategory.js';
 
 export const categoryRouter = Router();
@@ -69,6 +72,13 @@ categoryRouter.get(
   '/page',
   staffOnly,
   pageHandler(categoryRepository, { orderBy: 'name' }),
+);
+
+categoryRouter.get(
+  '/export',
+  requireAuth,
+  requirePermission('categories', 'canExportPdf'),
+  exportHandler(categoryRepository, { orderBy: 'name' }),
 );
 
 categoryRouter.post('/', staffOnly, async (req, res) => {

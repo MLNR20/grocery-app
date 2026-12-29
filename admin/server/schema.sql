@@ -61,6 +61,33 @@ CREATE TABLE IF NOT EXISTS permissions (
   UNIQUE (role_id, resource)
 );
 
+-- Deactivating used to be what can_delete allowed, so those grants carry over.
+-- Only on the run that adds the column, so a later change is never undone.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                 WHERE table_schema = current_schema()
+                   AND table_name = 'permissions'
+                   AND column_name = 'can_deactivate') THEN
+    ALTER TABLE permissions
+      ADD COLUMN can_deactivate BOOLEAN NOT NULL DEFAULT false;
+    UPDATE permissions SET can_deactivate = can_delete;
+  END IF;
+END $$;
+ALTER TABLE permissions
+  ADD COLUMN IF NOT EXISTS can_export_pdf BOOLEAN NOT NULL DEFAULT false;
+
+-- The admin role holds all six on every resource (RESOURCES in
+-- entities/permission.js). It may do everything anyway; these rows show it.
+INSERT INTO permissions (role_id, resource, can_read, can_write, can_update,
+                         can_delete, can_deactivate, can_export_pdf)
+SELECT roles.id, resource, true, true, true, true, true, true
+FROM roles
+CROSS JOIN unnest(ARRAY['categories', 'groceries', 'products', 'roles',
+                        'users']) AS resource
+WHERE roles.name = 'admin'
+ON CONFLICT (role_id, resource) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS groceries (
   id        SERIAL PRIMARY KEY,
   user_id   INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,

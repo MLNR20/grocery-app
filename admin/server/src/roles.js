@@ -1,9 +1,13 @@
 import { Router } from 'express';
 
 import { ROLES } from './entities/role.js';
+import { requirePermission } from './middleware/requirePermission.js';
 import { roleRepository } from './repositories/roleRepository.js';
 import { userRepository } from './repositories/userRepository.js';
-import { pageHandler } from './services/paginationService.js';
+import {
+  exportHandler,
+  pageHandler,
+} from './services/paginationService.js';
 
 // Mounted behind the roles permission.
 export const roleRouter = Router();
@@ -77,6 +81,12 @@ roleRouter.get('/', async (_req, res) => {
 
 // One page of active roles by name. Must come before /:id.
 roleRouter.get('/page', pageHandler(roleRepository, { orderBy: 'name' }));
+
+roleRouter.get(
+  '/export',
+  requirePermission('roles', 'canExportPdf'),
+  exportHandler(roleRepository, { orderBy: 'name' }),
+);
 
 roleRouter.get('/:id', (req, res) => res.json(req.role));
 

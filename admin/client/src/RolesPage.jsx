@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { api, errorMessage } from './api.js'
 import Card from './Card.jsx'
+import ExportPdfButton from './ExportPdfButton.jsx'
 import FormBuilder from './FormBuilder.jsx'
 import { Pager, SearchBox } from './ListControls.jsx'
 import { usePagedList } from './usePagedList.js'
@@ -9,6 +10,11 @@ import { usePagedList } from './usePagedList.js'
 const BUILT_IN = ['admin', 'customer']
 const FIELDS = [
   { name: 'name', label: 'Role name', required: true, maxLength: 50 },
+]
+
+const PDF_COLUMNS = [
+  { label: 'Role name', value: (role) => role.name },
+  { label: 'Role ID', value: (role) => role.id },
 ]
 
 function RolesPage({ onSignOut }) {
@@ -113,7 +119,17 @@ function RolesPage({ onSignOut }) {
         </p>
       )}
 
-      <SearchBox list={list} label="Search role name" />
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <SearchBox list={list} label="Search role name" />
+        <ExportPdfButton
+          path="/roles"
+          list={list}
+          title="Roles"
+          columns={PDF_COLUMNS}
+          onError={fail}
+          className="mb-3"
+        />
+      </div>
       <Card className="overflow-x-auto">
         {roles === null ? (
           <p className="p-5 text-sm text-gray-500">

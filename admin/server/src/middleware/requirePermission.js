@@ -8,19 +8,20 @@ const NEEDS = {
   POST: 'canWrite',
   PUT: 'canUpdate',
   PATCH: 'canUpdate',
-  DELETE: 'canDelete',
+  DELETE: 'canDeactivate',
 };
 
 /**
  * Lets a request through only if the user's role may do this to `resource`.
+ * `also` names flags needed on top of the method's, such as canExportPdf.
  * Use after requireAuth. The admin role may do everything.
  */
-export const requirePermission = (resource) => async (req, res, next) => {
+export const requirePermission = (resource, ...also) => async (req, res, next) => {
   if (req.user.role.name === ROLES.admin) return next();
 
-  const needed = [NEEDS[req.method]];
+  const needed = [NEEDS[req.method], ...also];
   // Setting isActive = false is a soft delete, whatever the method.
-  if (req.body?.isActive === false) needed.push('canDelete');
+  if (req.body?.isActive === false) needed.push('canDeactivate');
 
   const permission = await permissionRepository.findActive(
     req.user.roleId,

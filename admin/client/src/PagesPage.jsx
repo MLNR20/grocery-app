@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { api, errorMessage } from './api.js'
 import DataTable from './DataTable.jsx'
+import ExportPdfButton from './ExportPdfButton.jsx'
 import { usePagedList } from './usePagedList.js'
 
 const when = new Intl.DateTimeFormat(undefined, {
@@ -30,6 +31,13 @@ const COLUMNS = [
     className: 'text-gray-500 whitespace-nowrap',
     render: (page) => date(page.dateUpdated),
   },
+]
+
+const PDF_COLUMNS = [
+  { label: 'Title', value: (page) => page.title },
+  { label: 'Name', value: (page) => page.name },
+  { label: 'First shown', value: (page) => date(page.dateCreated) },
+  { label: 'Last shown', value: (page) => date(page.dateUpdated) },
 ]
 
 // The order the list starts in.
@@ -101,6 +109,15 @@ function PagesPage({ onSignOut }) {
         columns={COLUMNS}
         searchLabel="Search title or name"
         emptyMessage="No pages yet"
+        tools={
+          <ExportPdfButton
+            path="/pages"
+            list={list}
+            title="Pages"
+            columns={PDF_COLUMNS}
+            onError={fail}
+          />
+        }
         failed={Boolean(error)}
         actions={(page) => (
           <button

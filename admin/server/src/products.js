@@ -4,7 +4,10 @@ import { requireAuth } from './auth.js';
 import { requirePermission } from './middleware/requirePermission.js';
 import { categoryRepository } from './repositories/categoryRepository.js';
 import { productRepository } from './repositories/productRepository.js';
-import { pageHandler } from './services/paginationService.js';
+import {
+  exportHandler,
+  pageHandler,
+} from './services/paginationService.js';
 
 export const productRouter = Router();
 
@@ -84,6 +87,13 @@ productRouter.get(
   '/page',
   staffOnly,
   pageHandler(productRepository, { descending: true }),
+);
+
+productRouter.get(
+  '/export',
+  requireAuth,
+  requirePermission('products', 'canExportPdf'),
+  exportHandler(productRepository, { descending: true }),
 );
 
 productRouter.get('/all', staffOnly, async (_req, res) => {

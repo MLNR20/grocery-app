@@ -1,9 +1,13 @@
 import { Router } from 'express';
 
 import { ROLES } from './entities/role.js';
+import { requirePermission } from './middleware/requirePermission.js';
 import { roleRepository } from './repositories/roleRepository.js';
 import { userRepository } from './repositories/userRepository.js';
-import { pageHandler } from './services/paginationService.js';
+import {
+  exportHandler,
+  pageHandler,
+} from './services/paginationService.js';
 import { GUID } from './roles.js';
 
 // Mounted behind the users permission.
@@ -22,6 +26,12 @@ userRouter.get('/', async (_req, res) => {
 
 // One page of active users, newest first.
 userRouter.get('/page', pageHandler(userRepository, { descending: true }));
+
+userRouter.get(
+  '/export',
+  requirePermission('users', 'canExportPdf'),
+  exportHandler(userRepository, { descending: true }),
+);
 
 userRouter.put('/:id/role', async (req, res) => {
   const { id } = req.params;
